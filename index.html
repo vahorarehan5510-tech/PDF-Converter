@@ -53,15 +53,19 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  body {
+  html, body {
     background-color: var(--bg);
     color: var(--text-main);
     min-height: 100vh;
+    max-width: 100vw;
+    overflow-x: hidden;
     transition: background-color 0.25s, color 0.25s;
   }
 
   .app-shell {
     width: 100%;
+    max-width: 100vw;
+    overflow-x: hidden;
     min-height: 100vh;
     display: flex;
     flex-direction: column;
@@ -1095,6 +1099,118 @@ const CATEGORIES = [
 
 const ALL_TOOLS = CATEGORIES.flatMap(cat => cat.tools);
 
+
+// =========================================================================
+// LOCAL STORAGE & INDEXEDDB PERSISTENCE (SAVES ALL DATA & PDFS LOCALLY)
+// =========================================================================
+const STORAGE_META_KEY = 'pdf_converter_local_meta_v1';
+const DB_NAME = 'PdfConverterLocalDB';
+const DB_STORE = 'pdf_blobs';
+
+function openPdfIndexedDb() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) return resolve(null);
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains(DB_STORE)) {
+        db.createObjectStore(DB_STORE);
+      }
+    };
+    req.onsuccess = (e) => resolve(e.target.result);
+    req.onerror = () => resolve(null);
+  });
+}
+
+async function savePdfBlobToLocalDb(fileId, blob) {
+  try {
+    const db = await openPdfIndexedDb();
+    if (!db) return;
+    const tx = db.transaction(DB_STORE, 'readwrite');
+    tx.objectStore(DB_STORE).put(blob, fileId);
+  } catch (e) {}
+}
+
+async function getPdfBlobFromLocalDb(fileId) {
+  try {
+    const db = await openPdfIndexedDb();
+    if (!db) return null;
+    return await new Promise((resolve) => {
+      const tx = db.transaction(DB_STORE, 'readonly');
+      const req = tx.objectStore(DB_STORE).get(fileId);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
+    });
+  } catch (e) {
+    return null;
+  }
+}
+
+async function deletePdfBlobFromLocalDb(fileId) {
+  try {
+    const db = await openPdfIndexedDb();
+    if (!db) return;
+    const tx = db.transaction(DB_STORE, 'readwrite');
+    tx.objectStore(DB_STORE).delete(fileId);
+  } catch (e) {}
+}
+
+async function clearPdfBlobsFromLocalDb() {
+  try {
+    const db = await openPdfIndexedDb();
+    if (!db) return;
+    const tx = db.transaction(DB_STORE, 'readwrite');
+    tx.objectStore(DB_STORE).clear();
+  } catch (e) {}
+}
+
+function saveAppStateToLocalStorage() {
+  try {
+    const serializableFiles = state.files.map(f => ({
+      id: f.id,
+      name: f.name,
+      size: f.size,
+      date: f.date
+    }));
+    const payload = {
+      darkMode: state.darkMode,
+      language: state.language,
+      files: serializableFiles
+    };
+    localStorage.setItem(STORAGE_META_KEY, JSON.stringify(payload));
+  } catch (e) {}
+}
+
+async function loadAppStateFromLocalStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_META_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (typeof parsed.darkMode === 'boolean') {
+      state.darkMode = parsed.darkMode;
+      document.body.classList.toggle('dark-mode', state.darkMode);
+    }
+    if (parsed.language) {
+      state.language = parsed.language;
+    }
+    if (Array.isArray(parsed.files)) {
+      const restored = [];
+      for (const item of parsed.files) {
+        const blob = await getPdfBlobFromLocalDb(item.id);
+        const objUrl = blob ? URL.createObjectURL(blob) : null;
+        restored.push({
+          id: item.id,
+          name: item.name,
+          size: item.size,
+          date: item.date,
+          url: objUrl
+        });
+      }
+      state.files = restored;
+    }
+  } catch (e) {}
+}
+
 // =========================================================================
 // APP STATE
 // =========================================================================
@@ -1125,13 +1241,7 @@ let state = {
     blankStyle: 'plain', // 'plain' | 'lined' | 'grid'
     qrColor: '#000000'
   },
-  files: [
-    { id: 'f1', name: 'My_Document.pdf', size: '2.4 MB', date: 'Today', url: null },
-    { id: 'f2', name: 'Report.pdf', size: '1.8 MB', date: 'Yesterday', url: null },
-    { id: 'f3', name: 'Notes.pdf', size: '956 KB', date: '12 Dec 2026', url: null },
-    { id: 'f4', name: 'Project.pdf', size: '1.2 MB', date: '10 Dec 2026', url: null },
-    { id: 'f5', name: 'Study_Material.pdf', size: '3.1 MB', date: '8 Dec 2026', url: null }
-  ]
+  files: []
 };
 
 // =========================================================================
@@ -1204,6 +1314,7 @@ function closeComingSoon() {
 function toggleDarkMode() {
   state.darkMode = !state.darkMode;
   document.body.classList.toggle('dark-mode', state.darkMode);
+  saveAppStateToLocalStorage();
   render();
 }
 
@@ -1291,10 +1402,11 @@ function render() {
       : [];
 
     mainEl.innerHTML = `
-      <div class="hero-banner">
-        <div class="hero-logo">PDF</div>
-        <h2>All PDF Tools</h2>
-        <p>Create, Convert, Edit & Manage PDF</p>
+      <div class="section-head" style="margin-top:4px;">
+        <div class="section-head-left">
+          <span class="material-icons-round" style="color:var(--primary);">apps</span>
+          <span>All Tools</span>
+        </div>
       </div>
 
       <div class="search-box">
@@ -1319,16 +1431,18 @@ function render() {
           ${quickTools.map(t => renderGridCard(t)).join('')}
         </div>
 
-        <div class="section-head">
-          <div class="section-head-left">
-            <span class="material-icons-round" style="color:var(--primary);">history</span>
-            <span>Recent Files</span>
+        ${state.files.length > 0 ? `
+          <div class="section-head">
+            <div class="section-head-left">
+              <span class="material-icons-round" style="color:var(--primary);">history</span>
+              <span>Recent Files</span>
+            </div>
+            <button class="view-all-btn" onclick="switchTab('files')">View All →</button>
           </div>
-          <button class="view-all-btn" onclick="switchTab('files')">View All →</button>
-        </div>
-        <div class="list-stack two-col-desktop">
-          ${state.files.slice(0, 2).map(f => renderFileRow(f)).join('')}
-        </div>
+          <div class="list-stack two-col-desktop">
+            ${state.files.slice(0, 2).map(f => renderFileRow(f)).join('')}
+          </div>
+        ` : ''}
       `}
     `;
     return;
@@ -1511,28 +1625,28 @@ function renderRowCard(tool) {
 
 function renderFileRow(file, showControls = false) {
   return `
-    <div class="row-card" style="cursor:default;">
-      <div class="cat-icon-box" style="background-color:var(--primary); font-weight:800; font-size:12px;">PDF</div>
-      <div class="row-info" onclick="previewFile('${file.id}')" style="cursor:pointer;">
-        <div class="row-title">${file.name}</div>
-        <div class="row-sub">${file.size} • ${file.date}</div>
+    <div class="row-card" style="cursor:default; padding:12px; gap:10px; max-width:100%;">
+      <div class="cat-icon-box" style="background-color:var(--primary); font-weight:800; font-size:11px; width:38px; height:38px; border-radius:10px;">PDF</div>
+      <div class="row-info" onclick="previewFile('${file.id}')" style="cursor:pointer; flex:1; min-width:0; overflow:hidden;">
+        <div class="row-title" style="font-size:14px;">${file.name}</div>
+        <div class="row-sub" style="font-size:11.5px;">${file.size} • ${file.date}</div>
       </div>
       ${showControls ? `
-        <div class="file-actions">
-          <button class="mini-action-btn" title="Preview" onclick="previewFile('${file.id}')">
-            <span class="material-icons-round" style="font-size:17px;">visibility</span>
+        <div class="file-actions" style="gap:4px; flex-shrink:0;">
+          <button class="mini-action-btn" style="width:30px; height:30px;" title="Preview" onclick="previewFile('${file.id}')">
+            <span class="material-icons-round" style="font-size:16px;">visibility</span>
           </button>
-          <button class="mini-action-btn" title="Share" onclick="shareFile('${file.id}')">
-            <span class="material-icons-round" style="font-size:17px;">share</span>
+          <button class="mini-action-btn" style="width:30px; height:30px;" title="Share" onclick="shareFile('${file.id}')">
+            <span class="material-icons-round" style="font-size:16px;">share</span>
           </button>
-          <button class="mini-action-btn" title="Rename" onclick="openRenameModal('${file.id}')">
-            <span class="material-icons-round" style="font-size:17px;">edit</span>
+          <button class="mini-action-btn" style="width:30px; height:30px;" title="Rename" onclick="openRenameModal('${file.id}')">
+            <span class="material-icons-round" style="font-size:16px;">edit</span>
           </button>
-          <button class="mini-action-btn danger" title="Delete" onclick="deleteFile('${file.id}')">
-            <span class="material-icons-round" style="font-size:17px;">delete</span>
+          <button class="mini-action-btn danger" style="width:30px; height:30px;" title="Delete" onclick="deleteFile('${file.id}')">
+            <span class="material-icons-round" style="font-size:16px;">delete</span>
           </button>
         </div>
-      ` : `<span class="material-icons-round" style="color:var(--text-sub);">more_vert</span>`}
+      ` : `<span class="material-icons-round" style="color:var(--text-sub); flex-shrink:0;">chevron_right</span>`}
     </div>
   `;
 }
@@ -2159,12 +2273,13 @@ function getFinalOutputName(fallbackPrefix) {
   return raw.toLowerCase().endsWith('.pdf') ? raw : `${raw}.pdf`;
 }
 
-function saveGeneratedPdf(blob, fileName) {
+async function saveGeneratedPdf(blob, fileName) {
   const url = URL.createObjectURL(blob);
   const sizeKb = Math.max(1, Math.round(blob.size / 1024));
   const sizeLabel = sizeKb > 1024 ? (sizeKb / 1024).toFixed(1) + ' MB' : sizeKb + ' KB';
 
-  const newId = 'f_' + Date.now();
+  const newId = 'f_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+  await savePdfBlobToLocalDb(newId, blob);
   state.files.unshift({
     id: newId,
     name: fileName,
@@ -2173,11 +2288,14 @@ function saveGeneratedPdf(blob, fileName) {
     url: url
   });
   state.lastCreatedFileId = newId;
+  saveAppStateToLocalStorage();
 
   const a = document.createElement('a');
   a.href = url;
   a.download = fileName;
+  document.body.appendChild(a);
   a.click();
+  document.body.removeChild(a);
 
   showToast(`${fileName} saved to My Files!`);
   render();
@@ -2770,9 +2888,15 @@ async function splitSelectedPdf() {
 // =========================================================================
 // MY FILES & SETTINGS ACTIONS
 // =========================================================================
-function previewFile(id) {
+async function previewFile(id) {
   const f = state.files.find(x => x.id === id);
   if (!f) return;
+  if (!f.url) {
+    const blob = await getPdfBlobFromLocalDb(f.id);
+    if (blob) {
+      f.url = URL.createObjectURL(blob);
+    }
+  }
   if (f.url) window.open(f.url, '_blank');
   else showToast(`Previewing ${f.name} (${f.size})`);
 }
@@ -2799,7 +2923,7 @@ function confirmRename() {
   const val = document.getElementById('renameInput').value.trim();
   if (val && state.renamingFileId) {
     const f = state.files.find(x => x.id === state.renamingFileId);
-    if (f) f.name = val.toLowerCase().endsWith('.pdf') ? val : val + '.pdf';
+    if (f) { f.name = val.toLowerCase().endsWith('.pdf') ? val : val + '.pdf'; saveAppStateToLocalStorage(); }
     showToast('File renamed successfully!');
   }
   closeRenameModal();
@@ -2807,13 +2931,17 @@ function confirmRename() {
 }
 
 function deleteFile(id) {
+  deletePdfBlobFromLocalDb(id);
   state.files = state.files.filter(f => f.id !== id);
+  saveAppStateToLocalStorage();
   showToast('File deleted.');
   render();
 }
 
 function clearHistory() {
+  clearPdfBlobsFromLocalDb();
   state.files = [];
+  saveAppStateToLocalStorage();
   showToast('History cleared.');
   render();
 }
@@ -2822,11 +2950,14 @@ function cycleLanguage() {
   const langs = ['English', 'ગુજરાતી', 'हिन्दी'];
   const next = langs[(langs.indexOf(state.language) + 1) % langs.length];
   state.language = next;
+  saveAppStateToLocalStorage();
   showToast(`Language changed to ${next}`);
   render();
 }
 
-render();
+loadAppStateFromLocalStorage().then(() => {
+  render();
+});
 </script>
 </body>
 </html>
