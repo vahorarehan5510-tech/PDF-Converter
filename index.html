@@ -6,9 +6,15 @@
 <title>PDF Converter</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
-<!-- Client-side PDF Generation & Manipulation Libraries (jsPDF & pdf-lib) -->
+<!-- Free Client-side PDF & Office Document Libraries -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <style>
   :root {
     --primary: #D32F2F;
@@ -134,46 +140,13 @@
     flex: 1;
   }
 
-  /* Desktop Top Nav Pills (Hidden on Mobile, Shown on Laptop/Desktop) */
-  .desktop-nav {
-    display: none;
-    align-items: center;
-    gap: 8px;
-    margin-right: 12px;
-  }
-
-  .desktop-nav-btn {
-    background: transparent;
-    border: none;
-    color: var(--text-sub);
-    font-size: 14px;
-    font-weight: 600;
-    padding: 8px 14px;
-    border-radius: 10px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    transition: all 0.2s;
-  }
-
-  .desktop-nav-btn:hover {
-    background-color: var(--surface-alt);
-    color: var(--text-main);
-  }
-
-  .desktop-nav-btn.active {
-    background-color: var(--primary-light);
-    color: var(--primary);
-  }
-
   /* Main Responsive Scroll Content */
   .content-area {
     flex: 1;
     width: 100%;
     max-width: 1120px;
     margin: 0 auto;
-    padding: 18px 16px 90px;
+    padding: 18px 16px 94px;
   }
 
   /* Hero Banner */
@@ -257,7 +230,7 @@
     cursor: pointer;
   }
 
-  /* Responsive Grid (2 cols on mobile, 4 cols on laptop/desktop) */
+  /* Responsive Grid */
   .grid-2x2 {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
@@ -320,7 +293,7 @@
     border-top-right-radius: var(--radius-md);
   }
 
-  /* Responsive List / Category Grid (1 col on mobile, 2 or 3 cols on laptop) */
+  /* Responsive List */
   .list-stack {
     display: grid;
     grid-template-columns: 1fr;
@@ -605,8 +578,29 @@
     color: #FFFFFF;
     border: none;
     border-radius: 12px;
-    padding: 13px 18px;
+    padding: 14px 18px;
     font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-shadow: 0 4px 12px rgba(211, 47, 47, 0.25);
+  }
+
+  .primary-btn:active {
+    background-color: var(--primary-dark);
+  }
+
+  .secondary-btn {
+    width: 100%;
+    background-color: var(--surface-alt);
+    color: var(--text-main);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 11px 16px;
+    font-size: 14px;
     font-weight: 600;
     cursor: pointer;
     display: flex;
@@ -615,18 +609,14 @@
     gap: 8px;
   }
 
-  .primary-btn:active {
-    background-color: var(--primary-dark);
-  }
-
-  /* Working Tool Workspace */
+  /* Powerful Working Tool Workspace & Controls */
   .workspace-card {
     background-color: var(--surface);
     border-radius: var(--radius-lg);
-    padding: 24px;
+    padding: 22px;
     border: 1px solid var(--border);
     box-shadow: var(--shadow);
-    max-width: 680px;
+    max-width: 720px;
     margin: 0 auto;
   }
 
@@ -634,23 +624,175 @@
     border: 2px dashed var(--primary);
     background-color: var(--primary-light);
     border-radius: var(--radius-md);
-    padding: 32px 16px;
+    padding: 26px 16px;
     text-align: center;
     cursor: pointer;
-    margin: 16px 0;
+    margin: 14px 0;
+    transition: background-color 0.2s;
+  }
+
+  .file-drop-zone:hover {
+    opacity: 0.92;
+  }
+
+  .pro-settings-box {
+    background-color: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 14px;
+    margin: 14px 0;
+  }
+
+  .pro-settings-title {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--primary);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .pro-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 10px;
+  }
+
+  .field-group label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-sub);
+  }
+
+  textarea.tool-textarea, input.tool-input, select.tool-select {
+    width: 100%;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background-color: var(--surface);
+    color: var(--text-main);
+    padding: 10px 12px;
+    font-size: 14px;
+    outline: none;
   }
 
   textarea.tool-textarea {
-    width: 100%;
-    min-height: 180px;
-    border-radius: var(--radius-md);
+    min-height: 165px;
+    margin: 8px 0 12px;
+  }
+
+  /* Image Preview & Reorder Grid */
+  .img-preview-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin: 12px 0;
+  }
+
+  .img-preview-item {
+    position: relative;
+    border-radius: 10px;
+    overflow: hidden;
     border: 1px solid var(--border);
-    background-color: var(--surface-alt);
+    background: var(--surface-alt);
+    aspect-ratio: 3/4;
+  }
+
+  .img-preview-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .img-page-badge {
+    position: absolute;
+    bottom: 4px;
+    left: 4px;
+    background: rgba(0,0,0,0.72);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 6px;
+  }
+
+  .img-del-btn {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  .camera-preview-box {
+    width: 100%;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: #000;
+    margin: 12px 0;
+    position: relative;
+  }
+
+  .camera-preview-box video {
+    width: 100%;
+    max-height: 320px;
+    object-fit: cover;
+    display: block;
+  }
+
+  .filter-pills {
+    display: flex;
+    gap: 8px;
+    margin: 10px 0;
+  }
+
+  .filter-pill {
+    flex: 1;
+    padding: 9px 6px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
     color: var(--text-main);
-    padding: 14px;
-    font-size: 14px;
-    margin: 14px 0;
-    outline: none;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+  }
+
+  .filter-pill.active {
+    background: var(--primary-light);
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  .qr-live-preview {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #FFFFFF;
+    padding: 16px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    margin: 12px 0;
   }
 
   /* Toast */
@@ -669,30 +811,26 @@
     display: none;
   }
 
-  /* =======================================================================
-     TABLET & LAPTOP / DESKTOP RESPONSIVE BREAKPOINTS
-     ======================================================================= */
+  /* Tablet & Laptop Responsive */
   @media (min-width: 768px) {
     .grid-2x2 {
       grid-template-columns: repeat(4, 1fr);
     }
-
     .list-stack.two-col-desktop {
       grid-template-columns: repeat(2, 1fr);
     }
-
     .list-stack.three-col-desktop {
       grid-template-columns: repeat(3, 1fr);
     }
-
+    .img-preview-grid {
+      grid-template-columns: repeat(4, 1fr);
+    }
     .hero-banner {
       padding: 32px 24px;
     }
-
     .hero-banner h2 {
       font-size: 26px;
     }
-
     .content-area {
       padding: 24px 24px 96px;
     }
@@ -707,7 +845,7 @@
 <body>
 
 <div class="app-shell">
-  <!-- Dynamic Top Header (No 3-line hamburger menu) -->
+  <!-- Dynamic Top Header -->
   <div id="headerContainer"></div>
 
   <!-- Main Responsive Screen Container -->
@@ -764,6 +902,9 @@
   </div>
 </div>
 
+<!-- Hidden Helper Containers -->
+<div id="qrHiddenBox" style="position:fixed; left:-9999px; top:-9999px;"></div>
+<div id="htmlRenderSandbox" style="position:fixed; left:0; top:0; width:794px; background:#ffffff; color:#000000; padding:32px; font-family: Arial, sans-serif; line-height: 1.5; z-index:-9999; opacity:0.01; pointer-events:none;"></div>
 <div id="toast" class="toast"></div>
 
 <script>
@@ -780,16 +921,16 @@ const CATEGORIES = [
       { id: 'scan_doc', name: 'Scan Document', icon: 'document_scanner', color: '#1976D2', status: 'AVAILABLE' },
       { id: 'image_to_pdf', name: 'Image to PDF', icon: 'image', color: '#1976D2', status: 'AVAILABLE' },
       { id: 'text_to_pdf', name: 'Text to PDF', icon: 'text_fields', color: '#D32F2F', status: 'AVAILABLE' },
-      { id: 'camera_to_pdf', name: 'Camera to PDF', icon: 'photo_camera', color: '#D32F2F', status: 'COMING_SOON' },
-      { id: 'word_to_pdf', name: 'Word to PDF', icon: 'description', color: '#1976D2', status: 'COMING_SOON' },
-      { id: 'excel_to_pdf', name: 'Excel to PDF', icon: 'table_chart', color: '#388E3C', status: 'COMING_SOON' },
-      { id: 'ppt_to_pdf', name: 'PowerPoint to PDF', icon: 'slideshow', color: '#F57C00', status: 'COMING_SOON' },
+      { id: 'camera_to_pdf', name: 'Camera to PDF', icon: 'photo_camera', color: '#D32F2F', status: 'AVAILABLE' },
+      { id: 'word_to_pdf', name: 'Word to PDF', icon: 'description', color: '#1976D2', status: 'AVAILABLE' },
+      { id: 'excel_to_pdf', name: 'Excel to PDF', icon: 'table_chart', color: '#388E3C', status: 'AVAILABLE' },
+      { id: 'ppt_to_pdf', name: 'PowerPoint to PDF', icon: 'slideshow', color: '#F57C00', status: 'AVAILABLE' },
       { id: 'jpg_to_pdf', name: 'JPG to PDF', icon: 'photo', color: '#1976D2', status: 'AVAILABLE' },
       { id: 'png_to_pdf', name: 'PNG to PDF', icon: 'photo_library', color: '#00796B', status: 'AVAILABLE' },
-      { id: 'heic_to_pdf', name: 'HEIC to PDF', icon: 'broken_image', color: '#7B1FA2', status: 'COMING_SOON' },
-      { id: 'html_to_pdf', name: 'HTML to PDF', icon: 'code', color: '#303F9F', status: 'COMING_SOON' },
-      { id: 'webpage_to_pdf', name: 'Webpage to PDF', icon: 'language', color: '#1976D2', status: 'COMING_SOON' },
-      { id: 'qr_to_pdf', name: 'QR Code to PDF', icon: 'qr_code_2', color: '#D32F2F', status: 'COMING_SOON' },
+      { id: 'heic_to_pdf', name: 'HEIC to PDF', icon: 'broken_image', color: '#7B1FA2', status: 'AVAILABLE' },
+      { id: 'html_to_pdf', name: 'HTML to PDF', icon: 'code', color: '#303F9F', status: 'AVAILABLE' },
+      { id: 'webpage_to_pdf', name: 'Webpage to PDF', icon: 'language', color: '#1976D2', status: 'AVAILABLE' },
+      { id: 'qr_to_pdf', name: 'QR Code to PDF', icon: 'qr_code_2', color: '#D32F2F', status: 'AVAILABLE' },
       { id: 'multi_img_pdf', name: 'Multiple Images to PDF', icon: 'collections', color: '#388E3C', status: 'AVAILABLE' },
       { id: 'blank_pdf', name: 'Blank PDF Creator', icon: 'note_add', color: '#D32F2F', status: 'AVAILABLE' }
     ]
@@ -966,6 +1107,24 @@ let state = {
   darkMode: false,
   language: 'English',
   renamingFileId: null,
+  cameraStream: null,
+  uploadBatches: [], // [{ id, label, source, items: [{ name, dataUrl, format }] }]
+  activeCamPhotos: [], // photos taken in current open camera session
+  uploadedSingleFileName: '',
+  lastCreatedFileId: null,
+  scanFilterMode: 'bw',
+  // Pro PDF Export Settings
+  pdfSettings: {
+    fileName: '',
+    pageSize: 'a4',      // 'a4' | 'letter' | 'legal'
+    orientation: 'p',    // 'p' | 'l'
+    margin: 12,          // 0 | 12 | 22
+    fontSize: 12,
+    textAlign: 'left',
+    blankPagesCount: 1,
+    blankStyle: 'plain', // 'plain' | 'lined' | 'grid'
+    qrColor: '#000000'
+  },
   files: [
     { id: 'f1', name: 'My_Document.pdf', size: '2.4 MB', date: 'Today', url: null },
     { id: 'f2', name: 'Report.pdf', size: '1.8 MB', date: 'Yesterday', url: null },
@@ -976,9 +1135,17 @@ let state = {
 };
 
 // =========================================================================
-// NAVIGATION & ROUTING
+// NAVIGATION & CLEANUP
 // =========================================================================
+function stopActiveCamera() {
+  if (state.cameraStream) {
+    state.cameraStream.getTracks().forEach(track => track.stop());
+    state.cameraStream = null;
+  }
+}
+
 function switchTab(tabName) {
+  stopActiveCamera();
   state.tab = tabName;
   state.selectedCategoryId = null;
   state.activeTool = null;
@@ -991,6 +1158,7 @@ function switchTab(tabName) {
 }
 
 function openCategory(catId) {
+  stopActiveCamera();
   state.selectedCategoryId = catId;
   state.expandedCategory = false;
   render();
@@ -1000,8 +1168,30 @@ function handleToolClick(toolId) {
   const tool = ALL_TOOLS.find(t => t.id === toolId);
   if (!tool) return;
   if (tool.status === 'AVAILABLE') {
+    stopActiveCamera();
+    state.uploadBatches = [];
+    state.activeCamPhotos = [];
+    state.uploadedSingleFileName = '';
+    state.lastCreatedFileId = null;
+    state.scanCamOpen = false;
+    state.qrText = '';
+    state.qrTitle = '';
+    state.pdfSettings = {
+      fileName: tool.name.replace(/\s+/g, '_') + '_' + Date.now().toString().slice(-4),
+      pageSize: 'a4',
+      orientation: tool.id === 'excel_to_pdf' || tool.id === 'ppt_to_pdf' ? 'l' : 'p',
+      margin: 12,
+      fontSize: 12,
+      textAlign: 'left',
+      blankPagesCount: 1,
+      blankStyle: 'plain',
+      qrColor: '#000000'
+    };
     state.activeTool = tool;
     render();
+    if (tool.id === 'camera_to_pdf') {
+      startLiveCamera();
+    }
   } else {
     document.getElementById('comingSoonModal').classList.add('show');
   }
@@ -1021,7 +1211,7 @@ function showToast(msg) {
   const t = document.getElementById('toast');
   t.textContent = msg;
   t.style.display = 'block';
-  setTimeout(() => { t.style.display = 'none'; }, 2400);
+  setTimeout(() => { t.style.display = 'none'; }, 2800);
 }
 
 // =========================================================================
@@ -1036,7 +1226,7 @@ function render() {
     headerEl.innerHTML = `
       <div class="red-header">
         <div class="header-inner">
-          <button class="icon-btn" onclick="state.activeTool=null; render();">
+          <button class="icon-btn" onclick="stopActiveCamera(); state.activeTool=null; render();">
             <span class="material-icons-round">arrow_back</span>
           </button>
           <h1>${state.activeTool.name}</h1>
@@ -1047,12 +1237,9 @@ function render() {
     return;
   }
 
-  // 2. Category Detail Screen
+  // 2. Category Detail Screen (All Tools Shown as Clean Cards Grid)
   if (state.tab === 'tools' && state.selectedCategoryId) {
     const cat = CATEGORIES.find(c => c.id === state.selectedCategoryId);
-    const top4 = cat.tools.slice(0, 4);
-    const next4 = cat.tools.slice(4, 8);
-    const extra = cat.tools.slice(8);
 
     headerEl.innerHTML = `
       <div class="red-header">
@@ -1061,6 +1248,7 @@ function render() {
             <span class="material-icons-round">arrow_back</span>
           </button>
           <h1>${cat.title}</h1>
+          <span style="font-size:13px; opacity:0.9;">${cat.tools.length} Tools</span>
         </div>
       </div>
     `;
@@ -1074,29 +1262,13 @@ function render() {
       </div>
 
       <div class="grid-2x2">
-        ${top4.map(t => renderGridCard(t)).join('')}
+        ${cat.tools.map(t => renderGridCard(t)).join('')}
       </div>
-
-      <div class="section-head">
-        <div class="section-head-left">More Options</div>
-      </div>
-
-      <div class="list-stack two-col-desktop">
-        ${next4.map(t => renderRowCard(t)).join('')}
-        ${state.expandedCategory ? extra.map(t => renderRowCard(t)).join('') : ''}
-      </div>
-
-      ${extra.length > 0 ? `
-        <button class="expand-btn" onclick="state.expandedCategory=!state.expandedCategory; render();">
-          <span>${state.expandedCategory ? 'Show Less' : `And ${extra.length} more tools...`}</span>
-          <span class="material-icons-round">${state.expandedCategory ? 'expand_less' : 'expand_more'}</span>
-        </button>
-      ` : ''}
     `;
     return;
   }
 
-  // 3. HOME TAB (Removed 3-line menu icon from top left)
+  // 3. HOME TAB
   if (state.tab === 'home') {
     headerEl.innerHTML = `
       <div class="top-header">
@@ -1127,7 +1299,7 @@ function render() {
 
       <div class="search-box">
         <span class="material-icons-round" style="color:var(--primary);">search</span>
-        <input type="text" placeholder="Search PDF tools..." value="${state.searchQuery}" oninput="state.searchQuery=this.value; render();">
+        <input type="text" placeholder="Search PDF tools..." value="${state.searchQuery.replace(/"/g, '&quot;')}" oninput="state.searchQuery=this.value; render();">
         ${state.searchQuery ? `<button class="icon-btn" onclick="state.searchQuery=''; render();"><span class="material-icons-round" style="font-size:18px;">close</span></button>` : ''}
       </div>
 
@@ -1162,7 +1334,7 @@ function render() {
     return;
   }
 
-  // 4. TOOLS TAB (All 9 Categories)
+  // 4. TOOLS TAB
   if (state.tab === 'tools') {
     headerEl.innerHTML = `
       <div class="red-header">
@@ -1180,7 +1352,7 @@ function render() {
     mainEl.innerHTML = `
       <div class="search-box">
         <span class="material-icons-round" style="color:var(--primary);">search</span>
-        <input type="text" placeholder="Search tools..." value="${state.searchQuery}" oninput="state.searchQuery=this.value; render();">
+        <input type="text" placeholder="Search tools..." value="${state.searchQuery.replace(/"/g, '&quot;')}" oninput="state.searchQuery=this.value; render();">
       </div>
 
       ${state.searchQuery.trim() ? `
@@ -1275,7 +1447,7 @@ function render() {
           <span class="material-icons-round" style="color:var(--text-sub);">chevron_right</span>
         </div>
 
-        <div class="row-card" onclick="showToast('Privacy Policy: 100% offline local processing.')">
+        <div class="row-card" onclick="showToast('Privacy Policy: Offline local processing.')">
           <span class="material-icons-round" style="color:var(--primary);">privacy_tip</span>
           <div class="row-info"><div class="row-title">Privacy Policy</div></div>
           <span class="material-icons-round" style="color:var(--text-sub);">chevron_right</span>
@@ -1366,61 +1538,571 @@ function renderFileRow(file, showControls = false) {
 }
 
 // =========================================================================
-// REAL WORKING PDF ENGINE (CLIENT-SIDE JS)
+// REUSABLE PRO PDF SETTINGS PANEL (PAGE SIZE, ORIENTATION, MARGIN, FILENAME)
+// =========================================================================
+function renderProPdfSettingsBox(showMargin = true) {
+  return `
+    <div class="pro-settings-box">
+      <div class="pro-settings-title">
+        <span class="material-icons-round" style="font-size:16px;">tune</span>
+        <span>PDF Output Settings</span>
+      </div>
+
+      <div class="field-group">
+        <label>Output File Name (.pdf)</label>
+        <input type="text" class="tool-input" value="${state.pdfSettings.fileName}" oninput="state.pdfSettings.fileName=this.value" placeholder="Enter PDF file name">
+      </div>
+
+      <div class="pro-grid-2">
+        <div class="field-group">
+          <label>Page Size</label>
+          <select class="tool-select" onchange="state.pdfSettings.pageSize=this.value">
+            <option value="a4" ${state.pdfSettings.pageSize==='a4'?'selected':''}>A4 (Standard)</option>
+            <option value="letter" ${state.pdfSettings.pageSize==='letter'?'selected':''}>Letter (US)</option>
+            <option value="legal" ${state.pdfSettings.pageSize==='legal'?'selected':''}>Legal</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label>Orientation</label>
+          <select class="tool-select" onchange="state.pdfSettings.orientation=this.value">
+            <option value="p" ${state.pdfSettings.orientation==='p'?'selected':''}>Portrait (Vertical)</option>
+            <option value="l" ${state.pdfSettings.orientation==='l'?'selected':''}>Landscape (Horizontal)</option>
+          </select>
+        </div>
+      </div>
+
+      ${showMargin ? `
+        <div class="field-group" style="margin-bottom:0;">
+          <label>Page Margin</label>
+          <select class="tool-select" onchange="state.pdfSettings.margin=Number(this.value)">
+            <option value="0" ${state.pdfSettings.margin===0?'selected':''}>No Margin (Full Page)</option>
+            <option value="12" ${state.pdfSettings.margin===12?'selected':''}>Normal Margin (12mm)</option>
+            <option value="22" ${state.pdfSettings.margin===22?'selected':''}>Wide Margin (22mm)</option>
+          </select>
+        </div>
+      ` : ''}
+    </div>
+  `;
+}
+
+function getTotalBatchPhotoCount() {
+  return state.uploadBatches.reduce((sum, b) => sum + b.items.length, 0);
+}
+
+function getAllBatchImages() {
+  return state.uploadBatches.flatMap(b => b.items);
+}
+
+function removeUploadBatch(batchId) {
+  state.uploadBatches = state.uploadBatches.filter(b => b.id !== batchId);
+  showToast('Entry removed.');
+  render();
+}
+
+function renderBatchEntriesList() {
+  if (state.uploadBatches.length === 0) return '';
+  const total = getTotalBatchPhotoCount();
+  return `
+    <div style="margin-top:14px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <span style="font-size:13px; font-weight:700; color:var(--primary);">Uploaded Entries (${state.uploadBatches.length}) • Total ${total} Photo${total > 1 ? 's' : ''}</span>
+        <button class="view-all-btn" onclick="state.uploadBatches=[]; render();">Clear All</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        ${state.uploadBatches.map((batch, idx) => `
+          <div style="background:#E8F5E9; border:1px solid #A5D6A7; border-radius:12px; padding:11px 14px; display:flex; align-items:center; gap:11px;">
+            <div style="width:36px; height:36px; border-radius:9px; background:#2E7D32; color:#fff; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+              <span class="material-icons-round" style="font-size:20px;">${batch.source === 'camera' ? 'photo_camera' : 'check_circle'}</span>
+            </div>
+            <div style="flex:1; min-width:0;">
+              <div style="font-weight:700; font-size:13.5px; color:#1B5E20;">Entry ${idx + 1}: ${batch.items.length} Photo${batch.items.length > 1 ? 's' : ''} ${batch.source === 'camera' ? 'Captured' : 'Uploaded'}</div>
+              <div style="font-size:11.5px; color:#2E7D32; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${batch.label}</div>
+            </div>
+            <button class="mini-action-btn danger" style="background:#fff; border-color:#EF9A9A; width:30px; height:30px;" title="Remove This Entry" onclick="removeUploadBatch('${batch.id}')">
+              <span class="material-icons-round" style="font-size:16px;">delete_outline</span>
+            </button>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function renderSingleFileSuccessCard(fileName, subtitleText, clearFnCall) {
+  if (!fileName) return '';
+  return `
+    <div style="margin-top:12px; background:#E8F5E9; border:1px solid #A5D6A7; border-radius:12px; padding:12px 14px; display:flex; align-items:center; gap:11px;">
+      <div style="width:38px; height:38px; border-radius:9px; background:#2E7D32; color:#fff; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+        <span class="material-icons-round" style="font-size:20px;">task_alt</span>
+      </div>
+      <div style="flex:1; min-width:0;">
+        <div style="font-weight:700; font-size:13.5px; color:#1B5E20; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${fileName}</div>
+        <div style="font-size:11.5px; color:#2E7D32;">${subtitleText}</div>
+      </div>
+      <button class="mini-action-btn danger" style="background:#fff; border-color:#EF9A9A; width:30px; height:30px;" title="Remove File" onclick="${clearFnCall}">
+        <span class="material-icons-round" style="font-size:16px;">close</span>
+      </button>
+    </div>
+  `;
+}
+
+function renderPostPdfSuccessBanner() {
+  if (!state.lastCreatedFileId) return '';
+  return `
+    <div style="margin-top:14px; background:var(--primary-light); border:1px solid var(--primary); border-radius:12px; padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span class="material-icons-round" style="color:var(--primary);">check_circle</span>
+        <span style="font-size:13px; font-weight:700; color:var(--primary);">PDF Ready & Saved!</span>
+      </div>
+      <button class="primary-btn" style="width:auto; padding:8px 14px; font-size:13px;" onclick="switchTab('files')">
+        <span>Open My Files</span>
+        <span class="material-icons-round" style="font-size:16px;">arrow_forward</span>
+      </button>
+    </div>
+  `;
+}
+
+async function handleBatchImageUpload(input, sourceType = 'gallery') {
+  if (!input.files || input.files.length === 0) return;
+  const batchItems = [];
+  for (const file of input.files) {
+    const isPng = file.type === 'image/png' || file.name.toLowerCase().endsWith('.png');
+    const dataUrl = await new Promise(res => {
+      const r = new FileReader();
+      r.onload = () => res(r.result);
+      r.readAsDataURL(file);
+    });
+    batchItems.push({
+      name: file.name,
+      dataUrl: dataUrl,
+      format: isPng ? 'PNG' : 'JPEG'
+    });
+  }
+  const firstName = batchItems[0].name;
+  const labelText = batchItems.length === 1 ? firstName : `${firstName} + ${batchItems.length - 1} more`;
+  state.uploadBatches.push({
+    id: 'b_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    label: labelText,
+    source: sourceType,
+    items: batchItems
+  });
+  input.value = '';
+  showToast(`${batchItems.length} photo(s) added as Entry ${state.uploadBatches.length}!`);
+  render();
+  if (state.scanCamOpen && state.cameraStream) {
+    const v = document.getElementById('scanLiveVideo');
+    if (v) v.srcObject = state.cameraStream;
+  }
+}
+
+// =========================================================================
+// POWERFUL CREATE PDF WORKSPACES (ALL 15 TOOLS)
 // =========================================================================
 function renderAvailableToolWorkspace(tool) {
+  const totalPhotos = getTotalBatchPhotoCount();
+
+  // 1. Scan Document (Upload Many -> Entry 1, Upload Again -> Entry 2, Live Camera with Prominent Close Button)
+  if (tool.id === 'scan_doc') {
+    return `
+      <div class="workspace-card">
+        <h3 style="margin-bottom:4px;">Scan Document to PDF</h3>
+        <p style="font-size:13px; color:var(--text-sub);">Upload batches of photos or capture with camera. Auto-clarity is applied automatically.</p>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px;">
+          <label class="file-drop-zone" style="margin:0; padding:18px 10px; display:flex; flex-direction:column; align-items:center; justify-content:center;">
+            <span class="material-icons-round" style="font-size:32px; color:var(--primary);">add_photo_alternate</span>
+            <span style="font-weight:700; font-size:13.5px; margin-top:6px;">Upload Photos</span>
+            <span style="font-size:11px; color:var(--text-sub); margin-top:2px;">Each upload = 1 Entry</span>
+            <input type="file" accept="image/*" multiple style="display:none;" onchange="handleBatchImageUpload(this, 'gallery')">
+          </label>
+
+          <div class="file-drop-zone" style="margin:0; padding:18px 10px; display:flex; flex-direction:column; align-items:center; justify-content:center;" onclick="openScanCamera()">
+            <span class="material-icons-round" style="font-size:32px; color:var(--primary);">photo_camera</span>
+            <span style="font-weight:700; font-size:13.5px; margin-top:6px;">Capture Photo</span>
+            <span style="font-size:11px; color:var(--text-sub); margin-top:2px;">Open Live Camera</span>
+          </div>
+        </div>
+
+        ${state.scanCamOpen ? `
+          <div class="camera-preview-box" style="margin-top:14px;">
+            <button onclick="closeScanCameraAndSaveBatch()" style="position:absolute; top:10px; right:10px; z-index:10; background:#D32F2F; color:#fff; border:none; border-radius:20px; padding:6px 12px; font-size:12px; font-weight:700; display:flex; align-items:center; gap:4px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,0.4);">
+              <span class="material-icons-round" style="font-size:16px;">close</span>
+              <span>Close Camera</span>
+            </button>
+            <video id="scanLiveVideo" autoplay playsinline></video>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">
+            <button class="primary-btn" style="padding:11px;" onclick="snapScanCameraFrame()">
+              <span class="material-icons-round">camera</span>
+              <span>Click Photo (${state.activeCamPhotos.length})</span>
+            </button>
+            <button class="secondary-btn" style="padding:11px; border-color:var(--primary); color:var(--primary);" onclick="closeScanCameraAndSaveBatch()">
+              <span class="material-icons-round">stop_circle</span>
+              <span>Close Camera</span>
+            </button>
+          </div>
+          <label class="secondary-btn" style="cursor:pointer; margin-bottom:10px;">
+            <span class="material-icons-round">smartphone</span>
+            <span>Or Use Phone System Camera</span>
+            <input type="file" accept="image/*" capture="environment" multiple style="display:none;" onchange="handleBatchImageUpload(this, 'camera')">
+          </label>
+        ` : ''}
+
+        ${renderBatchEntriesList()}
+        ${renderProPdfSettingsBox(true)}
+
+        <button class="primary-btn" onclick="processScannedDocument()">
+          <span class="material-icons-round">picture_as_pdf</span>
+          <span>Create Scanned PDF${totalPhotos > 0 ? ` (${totalPhotos} Pages)` : ''}</span>
+        </button>
+        ${renderPostPdfSuccessBanner()}
+      </div>
+    `;
+  }
+
+  // 2. Camera to PDF (With Clear Close Camera Button + Batch Entries)
+  if (tool.id === 'camera_to_pdf') {
+    return `
+      <div class="workspace-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+          <h3>Camera to PDF</h3>
+          <button class="mini-action-btn danger" style="width:auto; padding:0 10px; font-size:12px; font-weight:700;" onclick="closeCameraToolAndSaveBatch()">
+            <span class="material-icons-round" style="font-size:16px; margin-right:4px;">${state.cameraStream ? 'videocam_off' : 'videocam'}</span>
+            <span>${state.cameraStream ? 'Close Camera' : 'Open Camera'}</span>
+          </button>
+        </div>
+        <p style="font-size:13px; color:var(--text-sub);">Capture photos directly into a multi-page PDF document.</p>
+
+        ${state.cameraStream ? `
+          <div class="camera-preview-box">
+            <button onclick="closeCameraToolAndSaveBatch()" style="position:absolute; top:10px; right:10px; z-index:10; background:#D32F2F; color:#fff; border:none; border-radius:20px; padding:6px 12px; font-size:12px; font-weight:700; display:flex; align-items:center; gap:4px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,0.4);">
+              <span class="material-icons-round" style="font-size:16px;">close</span>
+              <span>Close Camera</span>
+            </button>
+            <video id="liveCameraVideo" autoplay playsinline></video>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">
+            <button class="primary-btn" style="padding:11px;" onclick="captureCameraFrame()">
+              <span class="material-icons-round">camera</span>
+              <span>Snap Photo (${state.activeCamPhotos.length})</span>
+            </button>
+            <button class="secondary-btn" style="padding:11px; border-color:var(--primary); color:var(--primary);" onclick="closeCameraToolAndSaveBatch()">
+              <span class="material-icons-round">stop_circle</span>
+              <span>Close Camera</span>
+            </button>
+          </div>
+        ` : `
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px;">
+            <button class="secondary-btn" onclick="startLiveCamera()">
+              <span class="material-icons-round" style="color:var(--primary);">videocam</span>
+              <span>Open Live Camera</span>
+            </button>
+            <label class="secondary-btn" style="cursor:pointer;">
+              <span class="material-icons-round" style="color:var(--primary);">photo_camera</span>
+              <span>Phone Camera</span>
+              <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleBatchImageUpload(this, 'camera')">
+            </label>
+          </div>
+        `}
+
+        ${renderBatchEntriesList()}
+        ${renderProPdfSettingsBox(true)}
+
+        <button class="primary-btn" onclick="saveCapturedPhotosToPdf()">
+          <span class="material-icons-round">picture_as_pdf</span>
+          <span>Save Camera PDF${totalPhotos > 0 ? ` (${totalPhotos} Pages)` : ''}</span>
+        </button>
+        ${renderPostPdfSuccessBanner()}
+      </div>
+    `;
+  }
+
+  // 3-6. Image to PDF / JPG to PDF / PNG to PDF / Multiple Images to PDF (Using Batch Entries)
+  if (['image_to_pdf', 'jpg_to_pdf', 'png_to_pdf', 'multi_img_pdf'].includes(tool.id)) {
+    const acceptAttr = tool.id === 'jpg_to_pdf' ? 'image/jpeg' : (tool.id === 'png_to_pdf' ? 'image/png' : 'image/*');
+    return `
+      <div class="workspace-card">
+        <h3 style="margin-bottom:4px;">${tool.name}</h3>
+        <p style="font-size:13px; color:var(--text-sub);">Select images in batches—each upload creates a clean entry below.</p>
+        <label class="file-drop-zone" style="display:block;">
+          <span class="material-icons-round" style="font-size:40px; color:var(--primary);">add_photo_alternate</span>
+          <div style="font-weight:600; margin-top:6px;">Tap or Click to Upload Images</div>
+          <div style="font-size:12px; color:var(--text-sub);">Select 1 or many images per upload</div>
+          <input type="file" accept="${acceptAttr}" multiple style="display:none;" onchange="handleBatchImageUpload(this, 'gallery')">
+        </label>
+
+        ${renderBatchEntriesList()}
+        ${renderProPdfSettingsBox(true)}
+
+        <button class="primary-btn" onclick="convertImagesToPdf()">
+          <span class="material-icons-round">picture_as_pdf</span>
+          <span>Convert to PDF${totalPhotos > 0 ? ` (${totalPhotos} Pages)` : ''}</span>
+        </button>
+        ${renderPostPdfSuccessBanner()}
+      </div>
+    `;
+  }
+
+  // 7. Text to PDF
   if (tool.id === 'text_to_pdf') {
     return `
       <div class="workspace-card">
-        <h3 style="margin-bottom:6px;">Create PDF from Text</h3>
-        <p style="font-size:13px; color:var(--text-sub);">Type or paste your text below to generate an instant PDF file.</p>
-        <textarea id="textPdfInput" class="tool-textarea" placeholder="Write your content here..."></textarea>
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h3>Pro Text to PDF</h3>
+          <button class="view-all-btn" onclick="document.getElementById('textPdfInput').value=''; document.getElementById('textDocHeading').value='';">Clear Text</button>
+        </div>
+        <p style="font-size:13px; color:var(--text-sub);">Add an optional heading, customize font size & alignment, and generate PDF.</p>
+
+        <div class="field-group" style="margin-top:10px;">
+          <label>Document Heading (Optional)</label>
+          <input type="text" id="textDocHeading" class="tool-input" placeholder="e.g., Project Notes / Application Letter">
+        </div>
+
+        <div class="pro-grid-2">
+          <div class="field-group">
+            <label>Font Size</label>
+            <select class="tool-select" onchange="state.pdfSettings.fontSize=Number(this.value)">
+              <option value="10">10 pt (Small)</option>
+              <option value="12" selected>12 pt (Standard)</option>
+              <option value="14">14 pt (Medium)</option>
+              <option value="18">18 pt (Large)</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label>Text Alignment</label>
+            <select class="tool-select" onchange="state.pdfSettings.textAlign=this.value">
+              <option value="left" selected>Left Align</option>
+              <option value="center">Center Align</option>
+              <option value="right">Right Align</option>
+            </select>
+          </div>
+        </div>
+
+        <textarea id="textPdfInput" class="tool-textarea" placeholder="Write or paste your full text here..."></textarea>
+
+        ${renderProPdfSettingsBox(false)}
+
         <button class="primary-btn" onclick="generateTextPdf()">
           <span class="material-icons-round">picture_as_pdf</span>
-          <span>Convert & Download PDF</span>
+          <span>Create Text PDF</span>
         </button>
+        ${renderPostPdfSuccessBanner()}
       </div>
     `;
   }
 
+  // 8. Blank PDF Creator
   if (tool.id === 'blank_pdf') {
     return `
-      <div class="workspace-card" style="text-align:center;">
-        <span class="material-icons-round" style="font-size:56px; color:var(--primary);">note_add</span>
-        <h3 style="margin:10px 0 6px;">Create Blank A4 PDF</h3>
-        <p style="font-size:13px; color:var(--text-sub); margin-bottom:18px;">Generate a clean blank PDF document immediately.</p>
+      <div class="workspace-card">
+        <h3 style="margin-bottom:4px;">Blank & Notebook PDF Creator</h3>
+        <p style="font-size:13px; color:var(--text-sub);">Create multi-page plain, lined, or grid PDF notebooks for writing.</p>
+
+        <div class="pro-grid-2" style="margin-top:12px;">
+          <div class="field-group">
+            <label>Number of Pages (1 - 50)</label>
+            <input type="number" min="1" max="50" value="${state.pdfSettings.blankPagesCount}" class="tool-input" oninput="state.pdfSettings.blankPagesCount=Math.min(50, Math.max(1, Number(this.value)||1))">
+          </div>
+          <div class="field-group">
+            <label>Page Style</label>
+            <select class="tool-select" onchange="state.pdfSettings.blankStyle=this.value">
+              <option value="plain" ${state.pdfSettings.blankStyle==='plain'?'selected':''}>Plain Blank</option>
+              <option value="lined" ${state.pdfSettings.blankStyle==='lined'?'selected':''}>Ruled (Lined Notebook)</option>
+              <option value="grid" ${state.pdfSettings.blankStyle==='grid'?'selected':''}>Square Grid</option>
+            </select>
+          </div>
+        </div>
+
+        ${renderProPdfSettingsBox(false)}
+
         <button class="primary-btn" onclick="generateBlankPdf()">
-          <span class="material-icons-round">download</span>
-          <span>Create Blank PDF</span>
+          <span class="material-icons-round">note_add</span>
+          <span>Generate PDF</span>
         </button>
+        ${renderPostPdfSuccessBanner()}
       </div>
     `;
   }
 
-  if (['image_to_pdf', 'scan_doc', 'jpg_to_pdf', 'png_to_pdf', 'multi_img_pdf'].includes(tool.id)) {
+  // 9. QR Code to PDF
+  if (tool.id === 'qr_to_pdf') {
     return `
       <div class="workspace-card">
-        <h3 style="margin-bottom:6px;">${tool.name}</h3>
-        <p style="font-size:13px; color:var(--text-sub);">Select one or multiple images from your device to combine into a single PDF.</p>
-        <label class="file-drop-zone" style="display:block;">
-          <span class="material-icons-round" style="font-size:40px; color:var(--primary);">add_photo_alternate</span>
-          <div style="font-weight:600; margin-top:6px;">Tap or Click to Select Images</div>
-          <div style="font-size:12px; color:var(--text-sub);">Supports JPG, PNG, WEBP</div>
-          <input type="file" id="imgFilesInput" accept="image/*" multiple style="display:none;" onchange="document.getElementById('imgCountLabel').textContent = this.files.length + ' image(s) selected'">
-        </label>
-        <div id="imgCountLabel" style="font-size:13px; font-weight:600; color:var(--primary); margin-bottom:14px; text-align:center;"></div>
-        <button class="primary-btn" onclick="convertImagesToPdf()">
-          <span class="material-icons-round">picture_as_pdf</span>
-          <span>Convert to PDF</span>
+        <h3 style="margin-bottom:4px;">QR Code to PDF</h3>
+        <p style="font-size:13px; color:var(--text-sub);">Generate high-resolution QR codes with custom title and color.</p>
+
+        <div class="field-group" style="margin-top:10px;">
+          <label>Card Heading (Optional)</label>
+          <input type="text" id="qrTitleInput" class="tool-input" value="${(state.qrTitle || '').replace(/"/g, '&quot;')}" oninput="state.qrTitle=this.value" placeholder="e.g., Scan to Pay / Visit Website">
+        </div>
+
+        <div class="field-group">
+          <label>Website URL, UPI Link, or Text</label>
+          <input type="text" id="qrDataInput" class="tool-input" value="${(state.qrText || '').replace(/"/g, '&quot;')}" placeholder="https://example.com" oninput="state.qrText=this.value; updateLiveQrPreview();">
+        </div>
+
+        <div class="field-group">
+          <label>QR Code Color</label>
+          <div class="filter-pills">
+            <div class="filter-pill ${state.pdfSettings.qrColor==='#000000'?'active':''}" onclick="state.pdfSettings.qrColor='#000000'; render(); updateLiveQrPreview();">Classic Black</div>
+            <div class="filter-pill ${state.pdfSettings.qrColor==='#D32F2F'?'active':''}" onclick="state.pdfSettings.qrColor='#D32F2F'; render(); updateLiveQrPreview();">Brand Red</div>
+            <div class="filter-pill ${state.pdfSettings.qrColor==='#1976D2'?'active':''}" onclick="state.pdfSettings.qrColor='#1976D2'; render(); updateLiveQrPreview();">Royal Blue</div>
+          </div>
+        </div>
+
+        <div id="liveQrPreviewContainer" class="qr-live-preview" style="display:none;"></div>
+
+        ${renderProPdfSettingsBox(false)}
+
+        <button class="primary-btn" onclick="generateQrCodePdf()">
+          <span class="material-icons-round">qr_code_2</span>
+          <span>Download QR Code PDF</span>
         </button>
+        ${renderPostPdfSuccessBanner()}
       </div>
     `;
   }
 
+  // 10. Word to PDF (.docx)
+  if (tool.id === 'word_to_pdf') {
+    return `
+      <div class="workspace-card">
+        <h3 style="margin-bottom:4px;">Word to PDF (.DOCX)</h3>
+        <p style="font-size:13px; color:var(--text-sub);">Convert Microsoft Word (.docx) documents with full multi-page layout.</p>
+        <label class="file-drop-zone" style="display:block;">
+          <span class="material-icons-round" style="font-size:40px; color:#1976D2;">description</span>
+          <div style="font-weight:600; margin-top:6px;">Tap or Click to Select Word File</div>
+          <div style="font-size:12px; color:var(--text-sub);">Supports .DOCX documents</div>
+          <input type="file" id="wordFileInput" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style="display:none;" onchange="state.uploadedSingleFileName=this.files[0]?.name||''; render();">
+        </label>
+        ${renderSingleFileSuccessCard(state.uploadedSingleFileName, 'Word Document Ready for PDF Conversion', "state.uploadedSingleFileName=''; document.getElementById('wordFileInput').value=''; render();")}
+        ${renderProPdfSettingsBox(false)}
+        <button class="primary-btn" onclick="convertWordToPdf()">
+          <span class="material-icons-round">picture_as_pdf</span>
+          <span>Convert Word to PDF</span>
+        </button>
+        ${renderPostPdfSuccessBanner()}
+      </div>
+    `;
+  }
+
+  // 11. Excel to PDF (.xlsx / .xls / .csv)
+  if (tool.id === 'excel_to_pdf') {
+    return `
+      <div class="workspace-card">
+        <h3 style="margin-bottom:4px;">Excel to PDF (.XLSX / .XLS / .CSV)</h3>
+        <p style="font-size:13px; color:var(--text-sub);">Convert spreadsheets into clean bordered PDF tables.</p>
+        <label class="file-drop-zone" style="display:block;">
+          <span class="material-icons-round" style="font-size:40px; color:#388E3C;">table_chart</span>
+          <div style="font-weight:600; margin-top:6px;">Tap or Click to Select Excel File</div>
+          <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" style="display:none;" onchange="state.uploadedSingleFileName=this.files[0]?.name||''; render();">
+        </label>
+        ${renderSingleFileSuccessCard(state.uploadedSingleFileName, 'Spreadsheet Ready for PDF Conversion', "state.uploadedSingleFileName=''; document.getElementById('excelFileInput').value=''; render();")}
+        ${renderProPdfSettingsBox(false)}
+        <button class="primary-btn" onclick="convertExcelToPdf()">
+          <span class="material-icons-round">picture_as_pdf</span>
+          <span>Convert Excel to PDF</span>
+        </button>
+        ${renderPostPdfSuccessBanner()}
+      </div>
+    `;
+  }
+
+  // 12. PowerPoint to PDF (.pptx)
+  if (tool.id === 'ppt_to_pdf') {
+    return `
+      <div class="workspace-card">
+        <h3 style="margin-bottom:4px;">PowerPoint to PDF (.PPTX)</h3>
+        <p style="font-size:13px; color:var(--text-sub);">Extract presentation slides into clean formatted PDF pages.</p>
+        <label class="file-drop-zone" style="display:block;">
+          <span class="material-icons-round" style="font-size:40px; color:#F57C00;">slideshow</span>
+          <div style="font-weight:600; margin-top:6px;">Tap or Click to Select PowerPoint File</div>
+          <input type="file" id="pptFileInput" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" style="display:none;" onchange="state.uploadedSingleFileName=this.files[0]?.name||''; render();">
+        </label>
+        ${renderSingleFileSuccessCard(state.uploadedSingleFileName, 'Presentation Ready for PDF Conversion', "state.uploadedSingleFileName=''; document.getElementById('pptFileInput').value=''; render();")}
+        ${renderProPdfSettingsBox(false)}
+        <button class="primary-btn" onclick="convertPptToPdf()">
+          <span class="material-icons-round">picture_as_pdf</span>
+          <span>Convert PowerPoint to PDF</span>
+        </button>
+        ${renderPostPdfSuccessBanner()}
+      </div>
+    `;
+  }
+
+  // 13. HEIC to PDF
+  if (tool.id === 'heic_to_pdf') {
+    return `
+      <div class="workspace-card">
+        <h3 style="margin-bottom:4px;">HEIC to PDF</h3>
+        <p style="font-size:13px; color:var(--text-sub);">Convert iPhone/iOS .HEIC or .HEIF photos directly into PDF.</p>
+        <label class="file-drop-zone" style="display:block;">
+          <span class="material-icons-round" style="font-size:40px; color:var(--primary);">broken_image</span>
+          <div style="font-weight:600; margin-top:6px;">Tap or Click to Select HEIC Files</div>
+          <input type="file" id="heicFilesInput" accept=".heic,.heif,image/heic,image/heif" multiple style="display:none;" onchange="state.uploadedSingleFileName = this.files.length ? this.files.length + ' HEIC file(s) selected' : ''; render();">
+        </label>
+        ${renderSingleFileSuccessCard(state.uploadedSingleFileName, 'iOS HEIC Photos Ready for PDF Conversion', "state.uploadedSingleFileName=''; document.getElementById('heicFilesInput').value=''; render();")}
+        ${renderProPdfSettingsBox(true)}
+        <button class="primary-btn" onclick="convertHeicToPdf()">
+          <span class="material-icons-round">picture_as_pdf</span>
+          <span>Convert HEIC to PDF</span>
+        </button>
+        ${renderPostPdfSuccessBanner()}
+      </div>
+    `;
+  }
+
+  // 14. HTML to PDF
+  if (tool.id === 'html_to_pdf') {
+    return `
+      <div class="workspace-card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h3>HTML to PDF</h3>
+          <button class="view-all-btn" onclick="document.getElementById('htmlCodeInput').value='';">Clear Code</button>
+        </div>
+        <p style="font-size:13px; color:var(--text-sub);">Upload an .html file or write/paste HTML code below.</p>
+        <label class="secondary-btn" style="margin-top:10px; cursor:pointer;">
+          <span class="material-icons-round">upload_file</span>
+          <span>Load .HTML File</span>
+          <input type="file" accept=".html,.htm" style="display:none;" onchange="loadHtmlFile(this)">
+        </label>
+        <textarea id="htmlCodeInput" class="tool-textarea" style="font-family:monospace;" placeholder="<h1>Invoice #101</h1><p>Paste your HTML code here...</p>"></textarea>
+        ${renderProPdfSettingsBox(false)}
+        <button class="primary-btn" onclick="convertHtmlToPdf()">
+          <span class="material-icons-round">picture_as_pdf</span>
+          <span>Convert HTML to PDF</span>
+        </button>
+        ${renderPostPdfSuccessBanner()}
+      </div>
+    `;
+  }
+
+  // 15. Webpage to PDF
+  if (tool.id === 'webpage_to_pdf') {
+    return `
+      <div class="workspace-card">
+        <h3 style="margin-bottom:4px;">Webpage to PDF</h3>
+        <p style="font-size:13px; color:var(--text-sub);">Enter any website URL to fetch and save it as a clean PDF document.</p>
+        <div class="field-group" style="margin-top:10px;">
+          <label>Website URL</label>
+          <input type="url" id="webpageUrlInput" class="tool-input" placeholder="https://en.wikipedia.org/wiki/PDF">
+        </div>
+        ${renderProPdfSettingsBox(false)}
+        <button class="primary-btn" onclick="convertWebpageToPdf()">
+          <span class="material-icons-round">language</span>
+          <span>Fetch & Convert Webpage to PDF</span>
+        </button>
+        ${renderPostPdfSuccessBanner()}
+      </div>
+    `;
+  }
+
+  // Merge PDF (Organize)
   if (tool.id === 'merge_pdf') {
     return `
       <div class="workspace-card">
-        <h3 style="margin-bottom:6px;">Merge Multiple PDFs</h3>
+        <h3 style="margin-bottom:4px;">Merge Multiple PDFs</h3>
         <p style="font-size:13px; color:var(--text-sub);">Select 2 or more PDF files to combine them into one document.</p>
         <label class="file-drop-zone" style="display:block;">
           <span class="material-icons-round" style="font-size:40px; color:var(--primary);">call_merge</span>
@@ -1432,15 +2114,17 @@ function renderAvailableToolWorkspace(tool) {
           <span class="material-icons-round">merge_type</span>
           <span>Merge & Download PDF</span>
         </button>
+        ${renderPostPdfSuccessBanner()}
       </div>
     `;
   }
 
+  // Split PDF (Organize)
   if (tool.id === 'split_pdf') {
     return `
       <div class="workspace-card">
-        <h3 style="margin-bottom:6px;">Split PDF Pages</h3>
-        <p style="font-size:13px; color:var(--text-sub);">Select a PDF file and extract its first page or split pages.</p>
+        <h3 style="margin-bottom:4px;">Split PDF Pages</h3>
+        <p style="font-size:13px; color:var(--text-sub);">Select a PDF file and extract its first page as a separate PDF.</p>
         <label class="file-drop-zone" style="display:block;">
           <span class="material-icons-round" style="font-size:40px; color:var(--primary);">call_split</span>
           <div style="font-weight:600; margin-top:6px;">Tap or Click to Select a PDF File</div>
@@ -1451,9 +2135,28 @@ function renderAvailableToolWorkspace(tool) {
           <span class="material-icons-round">content_cut</span>
           <span>Extract Page 1 as PDF</span>
         </button>
+        ${renderPostPdfSuccessBanner()}
       </div>
     `;
   }
+}
+
+// =========================================================================
+// PDF ENGINE HELPERS & PROCESSORS
+// =========================================================================
+function createConfiguredJsPdf() {
+  const { jsPDF } = window.jspdf;
+  return new jsPDF({
+    orientation: state.pdfSettings.orientation,
+    unit: 'mm',
+    format: state.pdfSettings.pageSize
+  });
+}
+
+function getFinalOutputName(fallbackPrefix) {
+  let raw = (state.pdfSettings.fileName || '').trim();
+  if (!raw) raw = `${fallbackPrefix}_${Date.now().toString().slice(-4)}`;
+  return raw.toLowerCase().endsWith('.pdf') ? raw : `${raw}.pdf`;
 }
 
 function saveGeneratedPdf(blob, fileName) {
@@ -1461,60 +2164,580 @@ function saveGeneratedPdf(blob, fileName) {
   const sizeKb = Math.max(1, Math.round(blob.size / 1024));
   const sizeLabel = sizeKb > 1024 ? (sizeKb / 1024).toFixed(1) + ' MB' : sizeKb + ' KB';
 
+  const newId = 'f_' + Date.now();
   state.files.unshift({
-    id: 'f_' + Date.now(),
+    id: newId,
     name: fileName,
     size: sizeLabel,
     date: 'Just now',
     url: url
   });
+  state.lastCreatedFileId = newId;
 
   const a = document.createElement('a');
   a.href = url;
   a.download = fileName;
   a.click();
 
-  showToast(`${fileName} created & saved to My Files!`);
+  showToast(`${fileName} saved to My Files!`);
+  render();
 }
 
-function generateTextPdf() {
-  const text = document.getElementById('textPdfInput').value.trim();
-  if (!text) return showToast('Please enter some text first!');
-  const { jsPDF } = window.jspdf;
-  const doc = new jsPDF();
-  const lines = doc.splitTextToSize(text, 180);
-  doc.text(lines, 15, 20);
-  const blob = doc.output('blob');
-  saveGeneratedPdf(blob, `Text_Document_${Date.now().toString().slice(-4)}.pdf`);
+function placeImageProportionally(doc, dataUrl, format, imgWidthPx, imgHeightPx) {
+  const pageW = doc.internal.pageSize.getWidth();
+  const pageH = doc.internal.pageSize.getHeight();
+  const margin = state.pdfSettings.margin;
+  const maxW = pageW - margin * 2;
+  const maxH = pageH - margin * 2;
+
+  const ratio = Math.min(maxW / imgWidthPx, maxH / imgHeightPx);
+  const finalW = imgWidthPx * ratio;
+  const finalH = imgHeightPx * ratio;
+  const offsetX = (pageW - finalW) / 2;
+  const offsetY = (pageH - finalH) / 2;
+
+  doc.addImage(dataUrl, format, offsetX, offsetY, finalW, finalH);
 }
 
-function generateBlankPdf() {
-  const { jsPDF } = window.jspdf;
-  const doc = new jsPDF();
-  const blob = doc.output('blob');
-  saveGeneratedPdf(blob, `Blank_Document_${Date.now().toString().slice(-4)}.pdf`);
+function addCanvasMultiPageToPdf(doc, canvas) {
+  const imgData = canvas.toDataURL('image/jpeg', 0.92);
+  const pageW = doc.internal.pageSize.getWidth() - 20;
+  const pageH = doc.internal.pageSize.getHeight() - 20;
+  const imgHeight = (canvas.height * pageW) / canvas.width;
+
+  let heightLeft = imgHeight;
+  let position = 10;
+
+  doc.addImage(imgData, 'JPEG', 10, position, pageW, imgHeight);
+  heightLeft -= pageH;
+
+  while (heightLeft > 0) {
+    position = heightLeft - imgHeight + 10;
+    doc.addPage();
+    doc.addImage(imgData, 'JPEG', 10, position, pageW, imgHeight);
+    heightLeft -= pageH;
+  }
 }
 
-async function convertImagesToPdf() {
-  const input = document.getElementById('imgFilesInput');
-  if (!input.files || input.files.length === 0) return showToast('Please select at least 1 image!');
-  const { jsPDF } = window.jspdf;
-  const doc = new jsPDF();
+// 1. Scan Document (Auto Clear Document Filter + Batch Entry + Close Camera)
+function commitActiveCameraPhotosToBatch() {
+  if (state.activeCamPhotos.length > 0) {
+    const count = state.activeCamPhotos.length;
+    state.uploadBatches.push({
+      id: 'b_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      label: `Camera Capture (${count} photo${count > 1 ? 's' : ''})`,
+      source: 'camera',
+      items: [...state.activeCamPhotos]
+    });
+    state.activeCamPhotos = [];
+  }
+}
 
-  for (let i = 0; i < input.files.length; i++) {
-    const file = input.files[i];
-    const dataUrl = await new Promise(res => {
-      const reader = new FileReader();
-      reader.onload = () => res(reader.result);
-      reader.readAsDataURL(file);
+async function openScanCamera() {
+  if (state.scanCamOpen) return;
+  state.scanCamOpen = true;
+  render();
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    state.cameraStream = stream;
+    const videoEl = document.getElementById('scanLiveVideo');
+    if (videoEl) videoEl.srcObject = stream;
+  } catch (err) {
+    showToast('Live preview unavailable—use Phone System Camera button.');
+  }
+}
+
+function closeScanCameraAndSaveBatch() {
+  commitActiveCameraPhotosToBatch();
+  stopActiveCamera();
+  state.scanCamOpen = false;
+  render();
+}
+
+function snapScanCameraFrame() {
+  const videoEl = document.getElementById('scanLiveVideo');
+  if (!videoEl || !videoEl.videoWidth) return showToast('Camera starting—or use Phone System Camera.');
+  const canvas = document.createElement('canvas');
+  canvas.width = videoEl.videoWidth;
+  canvas.height = videoEl.videoHeight;
+  canvas.getContext('2d').drawImage(videoEl, 0, 0);
+  state.activeCamPhotos.push({
+    name: `Scan_Cam_${state.activeCamPhotos.length + 1}.jpg`,
+    dataUrl: canvas.toDataURL('image/jpeg', 0.92),
+    format: 'JPEG'
+  });
+  showToast(`Photo captured! (${state.activeCamPhotos.length} in camera)`);
+  render();
+  if (state.cameraStream) {
+    const v = document.getElementById('scanLiveVideo');
+    if (v) v.srcObject = state.cameraStream;
+  }
+}
+
+async function processScannedDocument() {
+  commitActiveCameraPhotosToBatch();
+  stopActiveCamera();
+  state.scanCamOpen = false;
+  const allItems = getAllBatchImages();
+  if (allItems.length === 0) return showToast('Please upload or capture at least 1 photo!');
+  showToast('Applying Auto Clear Scan & creating PDF...');
+  const doc = createConfiguredJsPdf();
+
+  for (let i = 0; i < allItems.length; i++) {
+    const item = allItems[i];
+    const processed = await new Promise(res => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width;
+        canvas.height = img.height;
+        const ctx = canvas.getContext('2d');
+        ctx.filter = 'grayscale(100%) contrast(165%) brightness(112%)';
+        ctx.drawImage(img, 0, 0);
+        res({ url: canvas.toDataURL('image/jpeg', 0.92), w: img.width, h: img.height });
+      };
+      img.src = item.dataUrl;
+    });
+
+    if (i > 0) doc.addPage();
+    placeImageProportionally(doc, processed.url, 'JPEG', processed.w, processed.h);
+  }
+  saveGeneratedPdf(doc.output('blob'), getFinalOutputName('Scanned_Document'));
+}
+
+// 2. Live Camera Tool
+async function startLiveCamera() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    state.cameraStream = stream;
+    render();
+    const videoEl = document.getElementById('liveCameraVideo');
+    if (videoEl) videoEl.srcObject = stream;
+  } catch (err) {
+    showToast('Camera preview blocked—use Phone Camera button.');
+  }
+}
+
+function closeCameraToolAndSaveBatch() {
+  if (state.cameraStream) {
+    commitActiveCameraPhotosToBatch();
+    stopActiveCamera();
+    render();
+  } else {
+    startLiveCamera();
+  }
+}
+
+function captureCameraFrame() {
+  const videoEl = document.getElementById('liveCameraVideo');
+  if (!videoEl || !videoEl.videoWidth) return showToast('Camera not active yet—use Phone Camera.');
+  const canvas = document.createElement('canvas');
+  canvas.width = videoEl.videoWidth;
+  canvas.height = videoEl.videoHeight;
+  canvas.getContext('2d').drawImage(videoEl, 0, 0);
+  state.activeCamPhotos.push({
+    name: `Camera_Snap_${state.activeCamPhotos.length + 1}.jpg`,
+    dataUrl: canvas.toDataURL('image/jpeg', 0.92),
+    format: 'JPEG'
+  });
+  showToast(`Photo captured! (${state.activeCamPhotos.length} in camera)`);
+  render();
+  if (state.cameraStream) {
+    const v = document.getElementById('liveCameraVideo');
+    if (v) v.srcObject = state.cameraStream;
+  }
+}
+
+async function saveCapturedPhotosToPdf() {
+  commitActiveCameraPhotosToBatch();
+  stopActiveCamera();
+  const allItems = getAllBatchImages();
+  if (allItems.length === 0) return showToast('Please capture at least 1 page first!');
+  const doc = createConfiguredJsPdf();
+  for (let i = 0; i < allItems.length; i++) {
+    const item = allItems[i];
+    const dims = await new Promise(res => {
+      const img = new Image();
+      img.onload = () => res({ w: img.width, h: img.height });
+      img.src = item.dataUrl;
     });
     if (i > 0) doc.addPage();
-    doc.addImage(dataUrl, 'JPEG', 15, 15, 180, 250);
+    placeImageProportionally(doc, item.dataUrl, item.format, dims.w, dims.h);
   }
-  const blob = doc.output('blob');
-  saveGeneratedPdf(blob, `Images_Converted_${Date.now().toString().slice(-4)}.pdf`);
+  saveGeneratedPdf(doc.output('blob'), getFinalOutputName('Camera_Capture'));
 }
 
+// 3-6. Image / JPG / PNG / Multiple Images to PDF
+async function convertImagesToPdf() {
+  const allItems = getAllBatchImages();
+  if (allItems.length === 0) return showToast('Please select at least 1 image!');
+  const doc = createConfiguredJsPdf();
+
+  for (let i = 0; i < allItems.length; i++) {
+    const item = allItems[i];
+    const dims = await new Promise(res => {
+      const img = new Image();
+      img.onload = () => res({ w: img.width, h: img.height });
+      img.src = item.dataUrl;
+    });
+    if (i > 0) doc.addPage();
+    placeImageProportionally(doc, item.dataUrl, item.format, dims.w, dims.h);
+  }
+  saveGeneratedPdf(doc.output('blob'), getFinalOutputName('Images_PDF'));
+}
+
+// 7. Text to PDF (Multi-page + Typography)
+function generateTextPdf() {
+  const text = document.getElementById('textPdfInput').value.trim();
+  const heading = document.getElementById('textDocHeading').value.trim();
+  if (!text && !heading) return showToast('Please enter some text first!');
+
+  const doc = createConfiguredJsPdf();
+  const pageW = doc.internal.pageSize.getWidth();
+  const pageH = doc.internal.pageSize.getHeight();
+  const margin = 16;
+  const usableW = pageW - margin * 2;
+  let cursorY = 20;
+
+  if (heading) {
+    doc.setFontSize(state.pdfSettings.fontSize + 6);
+    doc.setFont(undefined, 'bold');
+    const headLines = doc.splitTextToSize(heading, usableW);
+    doc.text(headLines, margin, cursorY);
+    cursorY += headLines.length * ((state.pdfSettings.fontSize + 6) * 0.45) + 6;
+  }
+
+  doc.setFontSize(state.pdfSettings.fontSize);
+  doc.setFont(undefined, 'normal');
+  const lineHeight = state.pdfSettings.fontSize * 0.45;
+  const lines = doc.splitTextToSize(text, usableW);
+
+  const align = state.pdfSettings.textAlign;
+  const xPos = align === 'center' ? pageW / 2 : (align === 'right' ? pageW - margin : margin);
+
+  lines.forEach(line => {
+    if (cursorY + lineHeight > pageH - margin) {
+      doc.addPage();
+      cursorY = margin;
+    }
+    doc.text(line, xPos, cursorY, { align: align });
+    cursorY += lineHeight;
+  });
+
+  saveGeneratedPdf(doc.output('blob'), getFinalOutputName('Text_Document'));
+}
+
+// 8. Blank & Notebook PDF Creator
+function generateBlankPdf() {
+  const doc = createConfiguredJsPdf();
+  const count = state.pdfSettings.blankPagesCount || 1;
+  const style = state.pdfSettings.blankStyle;
+  const pageW = doc.internal.pageSize.getWidth();
+  const pageH = doc.internal.pageSize.getHeight();
+
+  for (let p = 0; p < count; p++) {
+    if (p > 0) doc.addPage();
+    if (style === 'lined') {
+      doc.setDrawColor(210, 215, 222);
+      for (let y = 20; y < pageH - 15; y += 8) {
+        doc.line(15, y, pageW - 15, y);
+      }
+      doc.setDrawColor(235, 140, 140);
+      doc.line(25, 12, 25, pageH - 12);
+    } else if (style === 'grid') {
+      doc.setDrawColor(220, 224, 230);
+      for (let y = 15; y < pageH - 15; y += 7) {
+        doc.line(15, y, pageW - 15, y);
+      }
+      for (let x = 15; x < pageW - 15; x += 7) {
+        doc.line(x, 15, x, pageH - 15);
+      }
+    }
+  }
+  saveGeneratedPdf(doc.output('blob'), getFinalOutputName('Blank_Notebook'));
+}
+
+// 9. QR Code to PDF (with Live Preview)
+function updateLiveQrPreview() {
+  const val = document.getElementById('qrDataInput')?.value.trim();
+  const box = document.getElementById('liveQrPreviewContainer');
+  if (!box) return;
+  if (!val) {
+    box.style.display = 'none';
+    return;
+  }
+  box.style.display = 'flex';
+  box.innerHTML = '';
+  new QRCode(box, {
+    text: val,
+    width: 150,
+    height: 150,
+    colorDark: state.pdfSettings.qrColor,
+    colorLight: '#ffffff'
+  });
+}
+
+function generateQrCodePdf() {
+  const qrText = document.getElementById('qrDataInput').value.trim();
+  const titleText = document.getElementById('qrTitleInput').value.trim();
+  if (!qrText) return showToast('Please enter text or URL for QR Code!');
+
+  const qrBox = document.getElementById('qrHiddenBox');
+  qrBox.innerHTML = '';
+  new QRCode(qrBox, {
+    text: qrText,
+    width: 360,
+    height: 360,
+    colorDark: state.pdfSettings.qrColor,
+    colorLight: '#ffffff'
+  });
+
+  setTimeout(() => {
+    const canvas = qrBox.querySelector('canvas');
+    if (!canvas) return showToast('Failed to generate QR Code.');
+    const qrDataUrl = canvas.toDataURL('image/png');
+    const doc = createConfiguredJsPdf();
+    const pageW = doc.internal.pageSize.getWidth();
+
+    if (titleText) {
+      doc.setFontSize(22);
+      doc.setFont(undefined, 'bold');
+      doc.text(titleText, pageW / 2, 42, { align: 'center' });
+    }
+    doc.addImage(qrDataUrl, 'PNG', (pageW - 100) / 2, 60, 100, 100);
+    doc.setFontSize(12);
+    doc.setFont(undefined, 'normal');
+    doc.text(qrText, pageW / 2, 176, { align: 'center', maxWidth: pageW - 30 });
+    saveGeneratedPdf(doc.output('blob'), getFinalOutputName('QR_Code'));
+  }, 150);
+}
+
+// 10. Word (.docx) to PDF
+async function convertWordToPdf() {
+  const input = document.getElementById('wordFileInput');
+  if (!input.files || !input.files[0]) return showToast('Please select a .DOCX Word file first!');
+  showToast('Converting Word document...');
+  try {
+    const arrayBuffer = await input.files[0].arrayBuffer();
+    const result = await mammoth.convertToHtml({ arrayBuffer: arrayBuffer });
+    const sandbox = document.getElementById('htmlRenderSandbox');
+    sandbox.innerHTML = `<div style="font-size:15px; color:#111;">${result.value}</div>`;
+    const canvas = await html2canvas(sandbox, { scale: 2 });
+    const doc = createConfiguredJsPdf();
+    addCanvasMultiPageToPdf(doc, canvas);
+    sandbox.innerHTML = '';
+    saveGeneratedPdf(doc.output('blob'), getFinalOutputName('Word_Document'));
+  } catch (e) {
+    showToast('Could not read file. Ensure it is a valid .DOCX file.');
+  }
+}
+
+// 11. Excel (.xlsx/.xls/.csv) to PDF
+async function convertExcelToPdf() {
+  const input = document.getElementById('excelFileInput');
+  if (!input.files || !input.files[0]) return showToast('Please select an Excel file first!');
+  showToast('Converting Excel spreadsheet...');
+  try {
+    const data = await input.files[0].arrayBuffer();
+    const workbook = XLSX.read(data);
+    const firstSheetName = workbook.SheetNames[0];
+    const htmlTable = XLSX.utils.sheet_to_html(workbook.Sheets[firstSheetName]);
+    const sandbox = document.getElementById('htmlRenderSandbox');
+    sandbox.innerHTML = `
+      <style>
+        #htmlRenderSandbox table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        #htmlRenderSandbox td, #htmlRenderSandbox th { border: 1px solid #888; padding: 6px 8px; text-align: left; }
+        #htmlRenderSandbox tr:nth-child(even) { background: #f4f4f4; }
+      </style>
+      <h2 style="margin-bottom:12px;">${firstSheetName}</h2>
+      ${htmlTable}
+    `;
+    const canvas = await html2canvas(sandbox, { scale: 2 });
+    const doc = createConfiguredJsPdf();
+    addCanvasMultiPageToPdf(doc, canvas);
+    sandbox.innerHTML = '';
+    saveGeneratedPdf(doc.output('blob'), getFinalOutputName('Excel_Sheet'));
+  } catch (e) {
+    showToast('Failed to convert spreadsheet.');
+  }
+}
+
+// 12. PowerPoint (.pptx) to PDF
+async function convertPptToPdf() {
+  const input = document.getElementById('pptFileInput');
+  if (!input.files || !input.files[0]) return showToast('Please select a .PPTX file first!');
+  showToast('Extracting slides to PDF...');
+  try {
+    const zip = await JSZip.loadAsync(await input.files[0].arrayBuffer());
+    const slideFiles = Object.keys(zip.files)
+      .filter(name => /^ppt\/slides\/slide\d+\.xml$/.test(name))
+      .sort((a, b) => parseInt(a.match(/\d+/)[0]) - parseInt(b.match(/\d+/)[0]));
+
+    if (slideFiles.length === 0) return showToast('No slides found in this .PPTX file.');
+
+    const doc = createConfiguredJsPdf();
+    const pageW = doc.internal.pageSize.getWidth();
+
+    for (let i = 0; i < slideFiles.length; i++) {
+      const xmlStr = await zip.files[slideFiles[i]].async('string');
+      const parser = new DOMParser();
+      const xmlDoc = parser.parseFromString(xmlStr, 'text/xml');
+      const textNodes = xmlDoc.getElementsByTagName('a:t');
+      let slideTexts = [];
+      for (let j = 0; j < textNodes.length; j++) {
+        slideTexts.push(textNodes[j].textContent);
+      }
+
+      if (i > 0) doc.addPage();
+      doc.setFillColor(211, 47, 47);
+      doc.rect(0, 0, pageW, 16, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(12);
+      doc.text(`Slide ${i + 1} of ${slideFiles.length}`, 14, 11);
+
+      doc.setTextColor(30, 30, 30);
+      doc.setFontSize(14);
+      const bodyText = slideTexts.join(' ').trim() || '(Visual / Image Slide)';
+      const lines = doc.splitTextToSize(bodyText, pageW - 30);
+      doc.text(lines, 15, 32);
+    }
+
+    saveGeneratedPdf(doc.output('blob'), getFinalOutputName('Presentation'));
+  } catch (e) {
+    showToast('Could not read .PPTX file.');
+  }
+}
+
+// 13. HEIC to PDF
+async function convertHeicToPdf() {
+  const input = document.getElementById('heicFilesInput');
+  if (!input.files || input.files.length === 0) return showToast('Please select at least 1 HEIC file!');
+  showToast('Converting HEIC photo(s)...');
+  try {
+    const doc = createConfiguredJsPdf();
+    for (let i = 0; i < input.files.length; i++) {
+      const convertedBlob = await heic2any({ blob: input.files[i], toType: 'image/jpeg', quality: 0.88 });
+      const singleBlob = Array.isArray(convertedBlob) ? convertedBlob[0] : convertedBlob;
+      const dataUrl = await new Promise(res => {
+        const r = new FileReader();
+        r.onload = () => res(r.result);
+        r.readAsDataURL(singleBlob);
+      });
+      const dims = await new Promise(res => {
+        const img = new Image();
+        img.onload = () => res({ w: img.width, h: img.height });
+        img.src = dataUrl;
+      });
+      if (i > 0) doc.addPage();
+      placeImageProportionally(doc, dataUrl, 'JPEG', dims.w, dims.h);
+    }
+    saveGeneratedPdf(doc.output('blob'), getFinalOutputName('HEIC_Photos'));
+  } catch (e) {
+    showToast('Invalid HEIC file or browser unsupported format.');
+  }
+}
+
+// 14. HTML to PDF
+function loadHtmlFile(input) {
+  if (!input.files || !input.files[0]) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    document.getElementById('htmlCodeInput').value = reader.result;
+  };
+  reader.readAsText(input.files[0]);
+}
+
+async function convertHtmlToPdf() {
+  const htmlStr = document.getElementById('htmlCodeInput').value.trim();
+  if (!htmlStr) return showToast('Please enter HTML code or load an .html file!');
+  const sandbox = document.getElementById('htmlRenderSandbox');
+  sandbox.innerHTML = htmlStr;
+  const canvas = await html2canvas(sandbox, { scale: 2 });
+  const doc = createConfiguredJsPdf();
+  addCanvasMultiPageToPdf(doc, canvas);
+  sandbox.innerHTML = '';
+  saveGeneratedPdf(doc.output('blob'), getFinalOutputName('HTML_Page'));
+}
+
+// 15. Webpage URL to PDF (Multi-Source Reliable Fetcher)
+async function convertWebpageToPdf() {
+  let url = document.getElementById('webpageUrlInput').value.trim();
+  if (!url) return showToast('Please enter a webpage URL!');
+  if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+  showToast('Fetching webpage content...');
+
+  let extractedTitle = url;
+  let extractedText = '';
+
+  try {
+    const jinaRes = await fetch(`https://r.jina.ai/${url}`);
+    if (jinaRes.ok) {
+      const mdText = await jinaRes.text();
+      if (mdText && mdText.length > 40) {
+        const lines = mdText.split('\n');
+        const titleLine = lines.find(l => l.startsWith('Title:'));
+        if (titleLine) extractedTitle = titleLine.replace('Title:', '').trim();
+        extractedText = mdText
+          .replace(/^Title:.*$/m, '')
+          .replace(/^URL Source:.*$/m, '')
+          .replace(/^Markdown Content:$/m, '')
+          .replace(/[#*`]/g, '')
+          .trim();
+      }
+    }
+  } catch (e) {}
+
+  if (!extractedText) {
+    try {
+      const res = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(url)}`);
+      const json = await res.json();
+      if (json.contents) {
+        const parser = new DOMParser();
+        const parsedDoc = parser.parseFromString(json.contents, 'text/html');
+        extractedTitle = parsedDoc.title || url;
+        extractedText = Array.from(parsedDoc.querySelectorAll('h1, h2, h3, p, li'))
+          .map(el => el.textContent.trim())
+          .filter(t => t.length > 0)
+          .join('\n\n');
+      }
+    } catch (e) {}
+  }
+
+  if (!extractedText) {
+    return showToast('Could not access this private/blocked URL. Try another public URL.');
+  }
+
+  const doc = createConfiguredJsPdf();
+  const pageW = doc.internal.pageSize.getWidth();
+  const pageH = doc.internal.pageSize.getHeight();
+  doc.setFontSize(16);
+  doc.setFont(undefined, 'bold');
+  const titleLines = doc.splitTextToSize(extractedTitle, pageW - 30);
+  doc.text(titleLines, 15, 20);
+
+  let y = 20 + titleLines.length * 7;
+  doc.setFontSize(9);
+  doc.setFont(undefined, 'normal');
+  doc.setTextColor(100);
+  doc.text(url.slice(0, 85), 15, y);
+
+  y += 10;
+  doc.setTextColor(20);
+  doc.setFontSize(11);
+  const bodyLines = doc.splitTextToSize(extractedText, pageW - 30);
+  bodyLines.forEach(line => {
+    if (y > pageH - 16) {
+      doc.addPage();
+      y = 18;
+    }
+    doc.text(line, 15, y);
+    y += 5.5;
+  });
+
+  saveGeneratedPdf(doc.output('blob'), getFinalOutputName('Webpage'));
+}
+
+// Organize Tools (Merge & Split)
 async function mergeSelectedPdfs() {
   const input = document.getElementById('mergeFilesInput');
   if (!input.files || input.files.length < 2) return showToast('Select at least 2 PDF files to merge!');
@@ -1528,8 +2751,7 @@ async function mergeSelectedPdfs() {
     copiedPages.forEach(page => mergedPdf.addPage(page));
   }
   const mergedBytes = await mergedPdf.save();
-  const blob = new Blob([mergedBytes], { type: 'application/pdf' });
-  saveGeneratedPdf(blob, `Merged_PDF_${Date.now().toString().slice(-4)}.pdf`);
+  saveGeneratedPdf(new Blob([mergedBytes], { type: 'application/pdf' }), `Merged_PDF_${Date.now().toString().slice(-4)}.pdf`);
 }
 
 async function splitSelectedPdf() {
@@ -1542,8 +2764,7 @@ async function splitSelectedPdf() {
   const [firstPage] = await newPdf.copyPages(srcPdf, [0]);
   newPdf.addPage(firstPage);
   const outBytes = await newPdf.save();
-  const blob = new Blob([outBytes], { type: 'application/pdf' });
-  saveGeneratedPdf(blob, `Split_Page1_${Date.now().toString().slice(-4)}.pdf`);
+  saveGeneratedPdf(new Blob([outBytes], { type: 'application/pdf' }), `Split_Page1_${Date.now().toString().slice(-4)}.pdf`);
 }
 
 // =========================================================================
@@ -1552,11 +2773,8 @@ async function splitSelectedPdf() {
 function previewFile(id) {
   const f = state.files.find(x => x.id === id);
   if (!f) return;
-  if (f.url) {
-    window.open(f.url, '_blank');
-  } else {
-    showToast(`Previewing ${f.name} (${f.size})`);
-  }
+  if (f.url) window.open(f.url, '_blank');
+  else showToast(`Previewing ${f.name} (${f.size})`);
 }
 
 function shareFile(id) {
@@ -1608,7 +2826,6 @@ function cycleLanguage() {
   render();
 }
 
-// Initialize App
 render();
 </script>
 </body>
