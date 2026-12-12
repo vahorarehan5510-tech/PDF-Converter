@@ -1,0 +1,1615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>PDF Converter</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+<!-- Client-side PDF Generation & Manipulation Libraries (jsPDF & pdf-lib) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<style>
+  :root {
+    --primary: #D32F2F;
+    --primary-dark: #B71C1C;
+    --primary-light: #FFEBEE;
+    --bg: #F5F6F8;
+    --surface: #FFFFFF;
+    --surface-alt: #F9FAFB;
+    --text-main: #1A1C1E;
+    --text-sub: #5F6368;
+    --border: #E8EAED;
+    --shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+    --radius-lg: 18px;
+    --radius-md: 14px;
+    --radius-sm: 10px;
+  }
+
+  body.dark-mode {
+    --primary: #EF5350;
+    --primary-dark: #C62828;
+    --primary-light: #4A1515;
+    --bg: #121212;
+    --surface: #1E1E1E;
+    --surface-alt: #262626;
+    --text-main: #F1F3F4;
+    --text-sub: #9AA0A6;
+    --border: #2F3134;
+    --shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--text-main);
+    min-height: 100vh;
+    transition: background-color 0.25s, color 0.25s;
+  }
+
+  .app-shell {
+    width: 100%;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  /* Headers */
+  .top-header {
+    background-color: var(--surface);
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+
+  .header-inner {
+    width: 100%;
+    max-width: 1120px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .red-header {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: #FFFFFF;
+    padding: 15px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    box-shadow: 0 2px 8px rgba(211, 47, 47, 0.25);
+  }
+
+  .red-header h1 {
+    font-size: 19px;
+    font-weight: 700;
+    flex: 1;
+  }
+
+  .icon-btn {
+    background: none;
+    border: none;
+    color: inherit;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px;
+    border-radius: 50%;
+  }
+
+  .icon-btn:active {
+    background-color: rgba(128,128,128,0.15);
+  }
+
+  .pdf-badge {
+    background-color: var(--primary);
+    color: #FFFFFF;
+    font-weight: 800;
+    font-size: 13px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    letter-spacing: 0.5px;
+  }
+
+  .app-title {
+    font-size: 19px;
+    font-weight: 700;
+    flex: 1;
+  }
+
+  /* Desktop Top Nav Pills (Hidden on Mobile, Shown on Laptop/Desktop) */
+  .desktop-nav {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    margin-right: 12px;
+  }
+
+  .desktop-nav-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-sub);
+    font-size: 14px;
+    font-weight: 600;
+    padding: 8px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s;
+  }
+
+  .desktop-nav-btn:hover {
+    background-color: var(--surface-alt);
+    color: var(--text-main);
+  }
+
+  .desktop-nav-btn.active {
+    background-color: var(--primary-light);
+    color: var(--primary);
+  }
+
+  /* Main Responsive Scroll Content */
+  .content-area {
+    flex: 1;
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 18px 16px 90px;
+  }
+
+  /* Hero Banner */
+  .hero-banner {
+    background: linear-gradient(135deg, #D32F2F 0%, #B71C1C 100%);
+    border-radius: var(--radius-lg);
+    padding: 24px 20px;
+    text-align: center;
+    color: #FFFFFF;
+    margin-bottom: 18px;
+    box-shadow: 0 6px 18px rgba(211, 47, 47, 0.25);
+  }
+
+  .hero-logo {
+    display: inline-block;
+    background: #FFFFFF;
+    color: #D32F2F;
+    font-weight: 900;
+    font-size: 20px;
+    padding: 10px 16px;
+    border-radius: 14px;
+    margin-bottom: 12px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+  }
+
+  .hero-banner h2 {
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .hero-banner p {
+    font-size: 13px;
+    opacity: 0.92;
+  }
+
+  /* Search Input */
+  .search-box {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    display: flex;
+    align-items: center;
+    padding: 11px 16px;
+    gap: 10px;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow);
+  }
+
+  .search-box input {
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--text-main);
+    font-size: 14px;
+    flex: 1;
+  }
+
+  /* Section Titles */
+  .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+
+  .section-head-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .view-all-btn {
+    color: var(--primary);
+    font-size: 13px;
+    font-weight: 600;
+    background: none;
+    border: none;
+    cursor: pointer;
+  }
+
+  /* Responsive Grid (2 cols on mobile, 4 cols on laptop/desktop) */
+  .grid-2x2 {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+    margin-bottom: 22px;
+  }
+
+  .grid-card {
+    background-color: var(--surface);
+    border-radius: var(--radius-md);
+    padding: 18px 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.15s, box-shadow 0.15s;
+    min-height: 116px;
+  }
+
+  .grid-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(0,0,0,0.08);
+  }
+
+  .grid-card:active {
+    transform: scale(0.98);
+  }
+
+  .grid-icon-wrap {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 10px;
+  }
+
+  .grid-card-title {
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .status-pill {
+    position: absolute;
+    top: 0;
+    right: 0;
+    background-color: var(--primary-light);
+    color: var(--primary);
+    font-size: 9px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-bottom-left-radius: 10px;
+    border-top-right-radius: var(--radius-md);
+  }
+
+  /* Responsive List / Category Grid (1 col on mobile, 2 or 3 cols on laptop) */
+  .list-stack {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .row-card {
+    background-color: var(--surface);
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+
+  .row-card:hover {
+    box-shadow: 0 5px 14px rgba(0,0,0,0.08);
+  }
+
+  .row-card:active {
+    transform: scale(0.99);
+  }
+
+  .cat-icon-box {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .tool-icon-small {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .row-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .row-title {
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .row-sub {
+    font-size: 12px;
+    color: var(--text-sub);
+    margin-top: 2px;
+  }
+
+  .badge-soon {
+    background-color: var(--primary-light);
+    color: var(--primary);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 8px;
+    white-space: nowrap;
+  }
+
+  .badge-avail {
+    background-color: #E8F5E9;
+    color: #2E7D32;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 8px;
+    white-space: nowrap;
+  }
+
+  /* Expand Button */
+  .expand-btn {
+    width: 100%;
+    padding: 12px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--primary);
+    background-color: var(--surface);
+    color: var(--primary);
+    font-weight: 600;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    margin-top: 4px;
+  }
+
+  /* File Action Buttons */
+  .file-actions {
+    display: flex;
+    gap: 6px;
+  }
+
+  .mini-action-btn {
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    color: var(--text-main);
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  .mini-action-btn.danger {
+    color: var(--primary);
+  }
+
+  /* Toggle Switch */
+  .switch {
+    position: relative;
+    display: inline-block;
+    width: 46px;
+    height: 26px;
+  }
+
+  .switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+
+  .slider {
+    position: absolute;
+    cursor: pointer;
+    inset: 0;
+    background-color: #CCC;
+    transition: .3s;
+    border-radius: 34px;
+  }
+
+  .slider:before {
+    position: absolute;
+    content: "";
+    height: 20px;
+    width: 20px;
+    left: 3px;
+    bottom: 3px;
+    background-color: white;
+    transition: .3s;
+    border-radius: 50%;
+  }
+
+  input:checked + .slider {
+    background-color: var(--primary);
+  }
+
+  input:checked + .slider:before {
+    transform: translateX(20px);
+  }
+
+  /* Permanent 4-Tab Bottom Navigation */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background-color: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: center;
+    padding: 8px 0 10px;
+    z-index: 30;
+    box-shadow: 0 -2px 10px rgba(0,0,0,0.04);
+  }
+
+  .bottom-nav-inner {
+    width: 100%;
+    max-width: 680px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .nav-item {
+    background: none;
+    border: none;
+    color: var(--text-sub);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .nav-item.active {
+    color: var(--primary);
+  }
+
+  .nav-item.active .nav-icon-pill {
+    background-color: var(--primary-light);
+    padding: 3px 16px;
+    border-radius: 14px;
+  }
+
+  .nav-icon-pill {
+    padding: 3px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Modal / Coming Soon Popup */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0,0,0,0.55);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    z-index: 100;
+    animation: fadeIn 0.2s ease;
+  }
+
+  .modal-overlay.show {
+    display: flex;
+  }
+
+  .modal-card {
+    background-color: var(--surface);
+    color: var(--text-main);
+    width: 100%;
+    max-width: 360px;
+    border-radius: 24px;
+    padding: 28px 24px;
+    text-align: center;
+    box-shadow: 0 15px 35px rgba(0,0,0,0.25);
+  }
+
+  .clock-circle {
+    width: 84px;
+    height: 84px;
+    border-radius: 50%;
+    background-color: var(--primary-light);
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 16px;
+  }
+
+  .modal-card h3 {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .modal-card p {
+    font-size: 14px;
+    color: var(--text-sub);
+    line-height: 1.5;
+    margin-bottom: 22px;
+  }
+
+  .primary-btn {
+    width: 100%;
+    background-color: var(--primary);
+    color: #FFFFFF;
+    border: none;
+    border-radius: 12px;
+    padding: 13px 18px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .primary-btn:active {
+    background-color: var(--primary-dark);
+  }
+
+  /* Working Tool Workspace */
+  .workspace-card {
+    background-color: var(--surface);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    max-width: 680px;
+    margin: 0 auto;
+  }
+
+  .file-drop-zone {
+    border: 2px dashed var(--primary);
+    background-color: var(--primary-light);
+    border-radius: var(--radius-md);
+    padding: 32px 16px;
+    text-align: center;
+    cursor: pointer;
+    margin: 16px 0;
+  }
+
+  textarea.tool-textarea {
+    width: 100%;
+    min-height: 180px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background-color: var(--surface-alt);
+    color: var(--text-main);
+    padding: 14px;
+    font-size: 14px;
+    margin: 14px 0;
+    outline: none;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 82px;
+    left: 50%;
+    transform: translateX(-50%);
+    background-color: #202124;
+    color: #FFF;
+    padding: 10px 20px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 500;
+    z-index: 200;
+    display: none;
+  }
+
+  /* =======================================================================
+     TABLET & LAPTOP / DESKTOP RESPONSIVE BREAKPOINTS
+     ======================================================================= */
+  @media (min-width: 768px) {
+    .grid-2x2 {
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .list-stack.two-col-desktop {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .list-stack.three-col-desktop {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .hero-banner {
+      padding: 32px 24px;
+    }
+
+    .hero-banner h2 {
+      font-size: 26px;
+    }
+
+    .content-area {
+      padding: 24px 24px 96px;
+    }
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- Dynamic Top Header (No 3-line hamburger menu) -->
+  <div id="headerContainer"></div>
+
+  <!-- Main Responsive Screen Container -->
+  <div id="mainContainer" class="content-area"></div>
+
+  <!-- Permanent 4 Bottom Navigation Tabs -->
+  <nav class="bottom-nav">
+    <div class="bottom-nav-inner">
+      <button class="nav-item active" data-tab="home" onclick="switchTab('home')">
+        <span class="nav-icon-pill"><span class="material-icons-round">home</span></span>
+        <span>Home</span>
+      </button>
+      <button class="nav-item" data-tab="tools" onclick="switchTab('tools')">
+        <span class="nav-icon-pill"><span class="material-icons-round">grid_view</span></span>
+        <span>Tools</span>
+      </button>
+      <button class="nav-item" data-tab="files" onclick="switchTab('files')">
+        <span class="nav-icon-pill"><span class="material-icons-round">folder</span></span>
+        <span>My Files</span>
+      </button>
+      <button class="nav-item" data-tab="settings" onclick="switchTab('settings')">
+        <span class="nav-icon-pill"><span class="material-icons-round">settings</span></span>
+        <span>Settings</span>
+      </button>
+    </div>
+  </nav>
+</div>
+
+<!-- Coming Soon Popup Modal -->
+<div id="comingSoonModal" class="modal-overlay" onclick="closeComingSoon(event)">
+  <div class="modal-card" onclick="event.stopPropagation()">
+    <div class="clock-circle">
+      <span class="material-icons-round" style="font-size: 48px;">schedule</span>
+    </div>
+    <h3>This Feature Is Coming Soon!</h3>
+    <p>We are working on this feature. Stay tuned for the upcoming update!</p>
+    <button class="primary-btn" onclick="closeComingSoon()">
+      <span class="material-icons-round" style="font-size: 18px;">check</span>
+      <span>Got It</span>
+    </button>
+  </div>
+</div>
+
+<!-- Rename Modal -->
+<div id="renameModal" class="modal-overlay" onclick="closeRenameModal(event)">
+  <div class="modal-card" onclick="event.stopPropagation()">
+    <h3>Rename PDF File</h3>
+    <p style="margin-bottom:12px;">Enter a new file name below:</p>
+    <input type="text" id="renameInput" style="width:100%; padding:11px; border-radius:10px; border:1px solid var(--border); background:var(--surface-alt); color:var(--text-main); margin-bottom:16px; font-size:14px;">
+    <div style="display:flex; gap:10px;">
+      <button class="expand-btn" style="margin:0;" onclick="closeRenameModal()">Cancel</button>
+      <button class="primary-btn" onclick="confirmRename()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+// =========================================================================
+// MASTER REGISTRY: ALL 9 CATEGORIES & 107 TOOLS
+// =========================================================================
+const CATEGORIES = [
+  {
+    id: 'create_pdf',
+    title: 'Create PDF',
+    icon: 'add_box',
+    color: '#D32F2F',
+    tools: [
+      { id: 'scan_doc', name: 'Scan Document', icon: 'document_scanner', color: '#1976D2', status: 'AVAILABLE' },
+      { id: 'image_to_pdf', name: 'Image to PDF', icon: 'image', color: '#1976D2', status: 'AVAILABLE' },
+      { id: 'text_to_pdf', name: 'Text to PDF', icon: 'text_fields', color: '#D32F2F', status: 'AVAILABLE' },
+      { id: 'camera_to_pdf', name: 'Camera to PDF', icon: 'photo_camera', color: '#D32F2F', status: 'COMING_SOON' },
+      { id: 'word_to_pdf', name: 'Word to PDF', icon: 'description', color: '#1976D2', status: 'COMING_SOON' },
+      { id: 'excel_to_pdf', name: 'Excel to PDF', icon: 'table_chart', color: '#388E3C', status: 'COMING_SOON' },
+      { id: 'ppt_to_pdf', name: 'PowerPoint to PDF', icon: 'slideshow', color: '#F57C00', status: 'COMING_SOON' },
+      { id: 'jpg_to_pdf', name: 'JPG to PDF', icon: 'photo', color: '#1976D2', status: 'AVAILABLE' },
+      { id: 'png_to_pdf', name: 'PNG to PDF', icon: 'photo_library', color: '#00796B', status: 'AVAILABLE' },
+      { id: 'heic_to_pdf', name: 'HEIC to PDF', icon: 'broken_image', color: '#7B1FA2', status: 'COMING_SOON' },
+      { id: 'html_to_pdf', name: 'HTML to PDF', icon: 'code', color: '#303F9F', status: 'COMING_SOON' },
+      { id: 'webpage_to_pdf', name: 'Webpage to PDF', icon: 'language', color: '#1976D2', status: 'COMING_SOON' },
+      { id: 'qr_to_pdf', name: 'QR Code to PDF', icon: 'qr_code_2', color: '#D32F2F', status: 'COMING_SOON' },
+      { id: 'multi_img_pdf', name: 'Multiple Images to PDF', icon: 'collections', color: '#388E3C', status: 'AVAILABLE' },
+      { id: 'blank_pdf', name: 'Blank PDF Creator', icon: 'note_add', color: '#D32F2F', status: 'AVAILABLE' }
+    ]
+  },
+  {
+    id: 'convert_pdf',
+    title: 'Convert PDF',
+    icon: 'swap_horiz',
+    color: '#1976D2',
+    tools: [
+      { id: 'pdf_to_jpg', name: 'PDF to JPG', icon: 'image', color: '#D32F2F', status: 'COMING_SOON' },
+      { id: 'pdf_to_word', name: 'PDF to Word', icon: 'description', color: '#1976D2', status: 'COMING_SOON' },
+      { id: 'pdf_to_excel', name: 'PDF to Excel', icon: 'table_chart', color: '#388E3C', status: 'COMING_SOON' },
+      { id: 'pdf_to_text', name: 'PDF to Text', icon: 'article', color: '#303F9F', status: 'COMING_SOON' },
+      { id: 'pdf_to_ppt', name: 'PDF to PowerPoint', icon: 'slideshow', color: '#F57C00', status: 'COMING_SOON' },
+      { id: 'pdf_to_png', name: 'PDF to PNG', icon: 'photo_library', color: '#00796B', status: 'COMING_SOON' },
+      { id: 'pdf_to_html', name: 'PDF to HTML', icon: 'code', color: '#1976D2', status: 'COMING_SOON' },
+      { id: 'pdf_to_csv', name: 'PDF to CSV', icon: 'grid_on', color: '#388E3C', status: 'COMING_SOON' },
+      { id: 'pdf_to_tiff', name: 'PDF to TIFF', icon: 'photo', color: '#7B1FA2', status: 'COMING_SOON' },
+      { id: 'pdf_to_rtf', name: 'PDF to RTF', icon: 'text_snippet', color: '#F57C00', status: 'COMING_SOON' },
+      { id: 'pdf_to_epub', name: 'PDF to EPUB', icon: 'menu_book', color: '#D32F2F', status: 'COMING_SOON' }
+    ]
+  },
+  {
+    id: 'organize_pdf',
+    title: 'Organize PDF',
+    icon: 'layers',
+    color: '#388E3C',
+    tools: [
+      { id: 'merge_pdf', name: 'Merge PDF', icon: 'call_merge', color: '#388E3C', status: 'AVAILABLE' },
+      { id: 'split_pdf', name: 'Split PDF', icon: 'call_split', color: '#7B1FA2', status: 'AVAILABLE' },
+      { id: 'compress_pdf', name: 'Compress PDF', icon: 'compress', color: '#D32F2F', status: 'COMING_SOON' },
+      { id: 'extract_pages', name: 'Extract PDF Pages', icon: 'content_copy', color: '#1976D2', status: 'COMING_SOON' },
+      { id: 'remove_pages', name: 'Remove PDF Pages', icon: 'delete_sweep', color: '#D32F2F', status: 'COMING_SOON' },
+      { id: 'reorder_pages', name: 'Reorder PDF Pages', icon: 'reorder', color: '#F57C00', status: 'COMING_SOON' },
+      { id: 'duplicate_pages', name: 'Duplicate PDF Pages', icon: 'control_point_duplicate', color: '#00796B', status: 'COMING_SOON' },
+      { id: 'rotate_pages', name: 'Rotate PDF Pages', icon: 'rotate_right', color: '#1976D2', status: 'COMING_SOON' },
+      { id: 'reverse_pages', name: 'Reverse PDF Pages', icon: 'swap_vert', color: '#303F9F', status: 'COMING_SOON' },
+      { id: 'insert_pages', name: 'Insert PDF Pages', icon: 'post_add', color: '#388E3C', status: 'COMING_SOON' },
+      { id: 'replace_pages', name: 'Replace PDF Pages', icon: 'find_replace', color: '#F57C00', status: 'COMING_SOON' },
+      { id: 'organize_pages', name: 'Organize PDF Pages', icon: 'dashboard_customize', color: '#D32F2F', status: 'COMING_SOON' }
+    ]
+  },
+  {
+    id: 'edit_pdf',
+    title: 'Edit PDF',
+    icon: 'edit',
+    color: '#7B1FA2',
+    tools: [
+      { id: 'edit_pdf_text', name: 'Edit PDF Text', icon: 'edit_note', color: '#1976D2', status: 'COMING_SOON' },
+      { id: 'add_text_pdf', name: 'Add Text to PDF', icon: 'text_increase', color: '#D32F2F', status: 'COMING_SOON' },
+      { id: 'add_image_pdf', name: 'Add Image to PDF', icon: 'add_photo_alternate', color: '#388E3C', status: 'COMING_SOON' },
+      { id: 'add_signature', name: 'Add Signature', icon: 'draw', color: '#7B1FA2', status: 'COMING_SOON' },
+      { id: 'draw_on_pdf', name: 'Draw on PDF', icon: 'gesture', color: '#F57C00', status: 'COMING_SOON' },
+      { id: 'highlight_text', name: 'Highlight Text', icon: 'highlight', color: '#F57C00', status: 'COMING_SOON' },
+      { id: 'underline_text', name: 'Underline Text', icon: 'format_underlined', color: '#1976D2', status: 'COMING_SOON' },
+      { id: 'strike_text', name: 'Strike Through Text', icon: 'strikethrough_s', color: '#D32F2F', status: 'COMING_SOON' },
+      { id: 'add_watermark', name: 'Add Watermark', icon: 'branding_watermark', color: '#00796B', status: 'COMING_SOON' },
+      { id: 'add_page_numbers', name: 'Add Page Numbers', icon: 'format_list_numbered', color: '#303F9F', status: 'COMING_SOON' },
+      { id: 'add_header_footer', name: 'Add Header & Footer', icon: 'vertical_align_center', color: '#1976D2', status: 'COMING_SOON' },
+      { id: 'add_shapes', name: 'Add Shapes', icon: 'category', color: '#388E3C', status: 'COMING_SOON' },
+      { id: 'add_comments', name: 'Add Comments', icon: 'add_comment', color: '#F57C00', status: 'COMING_SOON' },
+      { id: 'crop_pages', name: 'Crop PDF Pages', icon: 'crop', color: '#7B1FA2', status: 'COMING_SOON' },
+      { id: 'change_page_size', name: 'Change Page Size', icon: 'aspect_ratio', color: '#00796B', status: 'COMING_SOON' },
+      { id: 'change_orientation', name: 'Change Page Orientation', icon: 'screen_rotation', color: '#D32F2F', status: 'COMING_SOON' }
+    ]
+  },
+  {
+    id: 'security_pdf',
+    title: 'Security PDF',
+    icon: 'security',
+    color: '#F57C00',
+    tools: [
+      { id: 'protect_pdf', name: 'Protect PDF with Password', icon: 'lock', color: '#F57C00', status: 'COMING_SOON' },
+      { id: 'unlock_pdf', name: 'Unlock PDF', icon: 'lock_open', color: '#388E3C', status: 'COMING_SOON' },
+      { id: 'remove_password', name: 'Remove Password', icon: 'no_encryption', color: '#D32F2F', status: 'COMING_SOON' },
+      { id: 'encrypt_pdf', name: 'Encrypt PDF', icon: 'enhanced_encryption', color: '#1976D2', status: 'COMING_SOON' },
+      { id: 'decrypt_pdf', name: 'Decrypt PDF', icon: 'key', color: '#00796B', status: 'COMING_SOON' },
+      { id: 'add_digital_sig', name: 'Add Digital Signature', icon: 'verified_user', color: '#303F9F', status: 'COMING_SOON' },
+      { id: 'verify_digital_sig', name: 'Verify Digital Signature', icon: 'check_circle', color: '#388E3C', status: 'COMING_SOON' },
+      { id: 'redact_pdf', name: 'Redact PDF', icon: 'visibility_off', color: '#D32F2F', status: 'COMING_SOON' },
+      { id: 'set_permissions', name: 'Set PDF Permissions', icon: 'admin_panel_settings', color: '#7B1FA2', status: 'COMING_SOON' }
+    ]
+  },
+  {
+    id: 'pdf_utilities',
+    title: 'PDF Utilities',
+    icon: 'build',
+    color: '#00796B',
+    tools: [
+      { id: 'pdf_reader', name: 'PDF Reader', icon: 'chrome_reader_mode', color: '#D32F2F', status: 'COMING_SOON' },
+      { id: 'pdf_viewer', name: 'PDF Viewer', icon: 'picture_as_pdf', color: '#1976D2', status: 'COMING_SOON' },
+      { id: 'pdf_info', name: 'PDF Information', icon: 'info', color: '#00796B', status: 'COMING_SOON' },
+      { id: 'pdf_metadata', name: 'PDF Metadata Editor', icon: 'edit_attributes', color: '#F57C00', status: 'COMING_SOON' },
+      { id: 'pdf_page_counter', name: 'PDF Page Counter', icon: 'numbers', color: '#388E3C', status: 'COMING_SOON' },
+      { id: 'pdf_size_checker', name: 'PDF File Size Checker', icon: 'data_usage', color: '#7B1FA2', status: 'COMING_SOON' },
+      { id: 'pdf_compare_util', name: 'PDF Compare', icon: 'compare', color: '#303F9F', status: 'COMING_SOON' },
+      { id: 'pdf_repair_util', name: 'PDF Repair', icon: 'handyman', color: '#D32F2F', status: 'COMING_SOON' },
+      { id: 'pdf_print', name: 'PDF Print', icon: 'print', color: '#1976D2', status: 'COMING_SOON' },
+      { id: 'pdf_share', name: 'PDF Share', icon: 'share', color: '#388E3C', status: 'COMING_SOON' },
+      { id: 'pdf_search', name: 'PDF Search', icon: 'search', color: '#F57C00', status: 'COMING_SOON' },
+      { id: 'pdf_bookmarks', name: 'PDF Bookmark Manager', icon: 'bookmarks', color: '#00796B', status: 'COMING_SOON' },
+      { id: 'pdf_thumbnails', name: 'PDF Thumbnail Generator', icon: 'grid_view', color: '#7B1FA2', status: 'COMING_SOON' },
+      { id: 'pdf_to_zip', name: 'PDF to ZIP', icon: 'folder_zip', color: '#D32F2F', status: 'COMING_SOON' }
+    ]
+  },
+  {
+    id: 'image_tools',
+    title: 'Image Tools',
+    icon: 'image',
+    color: '#1976D2',
+    tools: [
+      { id: 'img_compressor', name: 'Image Compressor', icon: 'compress', color: '#1976D2', status: 'COMING_SOON' },
+      { id: 'img_resizer', name: 'Image Resizer', icon: 'photo_size_select_large', color: '#388E3C', status: 'COMING_SOON' },
+      { id: 'img_converter', name: 'Image Converter', icon: 'transform', color: '#F57C00', status: 'COMING_SOON' },
+      { id: 'jpg_to_png', name: 'JPG to PNG', icon: 'swap_horiz', color: '#7B1FA2', status: 'COMING_SOON' },
+      { id: 'png_to_jpg', name: 'PNG to JPG', icon: 'compare_arrows', color: '#00796B', status: 'COMING_SOON' },
+      { id: 'img_cropper', name: 'Image Cropper', icon: 'crop', color: '#D32F2F', status: 'COMING_SOON' },
+      { id: 'img_rotator', name: 'Image Rotator', icon: 'rotate_90_degrees_ccw', color: '#303F9F', status: 'COMING_SOON' },
+      { id: 'img_to_text_ocr', name: 'Image to Text (OCR)', icon: 'text_format', color: '#1976D2', status: 'COMING_SOON' },
+      { id: 'multi_img_merger', name: 'Multiple Images Merger', icon: 'view_module', color: '#388E3C', status: 'COMING_SOON' },
+      { id: 'img_scanner', name: 'Image Scanner', icon: 'scanner', color: '#D32F2F', status: 'COMING_SOON' }
+    ]
+  },
+  {
+    id: 'ocr_tools',
+    title: 'OCR Tools',
+    icon: 'document_scanner',
+    color: '#388E3C',
+    tools: [
+      { id: 'extract_text_pdf', name: 'Extract Text from PDF', icon: 'subject', color: '#388E3C', status: 'COMING_SOON' },
+      { id: 'image_to_text', name: 'Image to Text', icon: 'image_search', color: '#1976D2', status: 'COMING_SOON' },
+      { id: 'handwriting_ocr', name: 'Handwriting Recognition', icon: 'gesture', color: '#7B1FA2', status: 'COMING_SOON' },
+      { id: 'ocr_pdf', name: 'OCR PDF', icon: 'document_scanner', color: '#D32F2F', status: 'COMING_SOON' },
+      { id: 'searchable_pdf', name: 'Searchable PDF Creator', icon: 'manage_search', color: '#00796B', status: 'COMING_SOON' },
+      { id: 'english_ocr', name: 'English OCR', icon: 'translate', color: '#1976D2', status: 'COMING_SOON' },
+      { id: 'gujarati_ocr', name: 'Gujarati OCR', icon: 'g_translate', color: '#F57C00', status: 'COMING_SOON' },
+      { id: 'hindi_ocr', name: 'Hindi OCR', icon: 'spellcheck', color: '#D32F2F', status: 'COMING_SOON' },
+      { id: 'table_extractor', name: 'Table Extractor', icon: 'table_rows', color: '#388E3C', status: 'COMING_SOON' },
+      { id: 'doc_text_extractor', name: 'Document Text Extractor', icon: 'find_in_page', color: '#303F9F', status: 'COMING_SOON' }
+    ]
+  },
+  {
+    id: 'advanced_pdf',
+    title: 'Advanced PDF',
+    icon: 'stars',
+    color: '#7B1FA2',
+    tools: [
+      { id: 'compare_two_pdfs', name: 'Compare Two PDFs', icon: 'balance', color: '#D32F2F', status: 'COMING_SOON' },
+      { id: 'pdf_repair_adv', name: 'PDF Repair', icon: 'handyman', color: '#1976D2', status: 'COMING_SOON' },
+      { id: 'pdfa_converter', name: 'PDF/A Converter', icon: 'verified', color: '#D32F2F', status: 'COMING_SOON' },
+      { id: 'batch_converter', name: 'PDF Batch Converter', icon: 'dynamic_feed', color: '#1976D2', status: 'COMING_SOON' },
+      { id: 'form_creator', name: 'PDF Form Creator', icon: 'dynamic_form', color: '#388E3C', status: 'COMING_SOON' },
+      { id: 'fill_forms', name: 'Fill PDF Forms', icon: 'edit_calendar', color: '#F57C00', status: 'COMING_SOON' },
+      { id: 'flatten_pdf', name: 'Flatten PDF', icon: 'layers_clear', color: '#7B1FA2', status: 'COMING_SOON' },
+      { id: 'pdf_grayscale', name: 'PDF to Grayscale', icon: 'filter_b_and_w', color: '#00796B', status: 'COMING_SOON' },
+      { id: 'add_attachments', name: 'Add Attachments to PDF', icon: 'attach_file', color: '#303F9F', status: 'COMING_SOON' },
+      { id: 'extract_images', name: 'Extract Images from PDF', icon: 'photo_library', color: '#F57C00', status: 'COMING_SOON' }
+    ]
+  }
+];
+
+const ALL_TOOLS = CATEGORIES.flatMap(cat => cat.tools);
+
+// =========================================================================
+// APP STATE
+// =========================================================================
+let state = {
+  tab: 'home',
+  selectedCategoryId: null,
+  activeTool: null,
+  expandedCategory: false,
+  searchQuery: '',
+  darkMode: false,
+  language: 'English',
+  renamingFileId: null,
+  files: [
+    { id: 'f1', name: 'My_Document.pdf', size: '2.4 MB', date: 'Today', url: null },
+    { id: 'f2', name: 'Report.pdf', size: '1.8 MB', date: 'Yesterday', url: null },
+    { id: 'f3', name: 'Notes.pdf', size: '956 KB', date: '12 Dec 2026', url: null },
+    { id: 'f4', name: 'Project.pdf', size: '1.2 MB', date: '10 Dec 2026', url: null },
+    { id: 'f5', name: 'Study_Material.pdf', size: '3.1 MB', date: '8 Dec 2026', url: null }
+  ]
+};
+
+// =========================================================================
+// NAVIGATION & ROUTING
+// =========================================================================
+function switchTab(tabName) {
+  state.tab = tabName;
+  state.selectedCategoryId = null;
+  state.activeTool = null;
+  state.expandedCategory = false;
+  state.searchQuery = '';
+  document.querySelectorAll('.nav-item').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tab === tabName);
+  });
+  render();
+}
+
+function openCategory(catId) {
+  state.selectedCategoryId = catId;
+  state.expandedCategory = false;
+  render();
+}
+
+function handleToolClick(toolId) {
+  const tool = ALL_TOOLS.find(t => t.id === toolId);
+  if (!tool) return;
+  if (tool.status === 'AVAILABLE') {
+    state.activeTool = tool;
+    render();
+  } else {
+    document.getElementById('comingSoonModal').classList.add('show');
+  }
+}
+
+function closeComingSoon() {
+  document.getElementById('comingSoonModal').classList.remove('show');
+}
+
+function toggleDarkMode() {
+  state.darkMode = !state.darkMode;
+  document.body.classList.toggle('dark-mode', state.darkMode);
+  render();
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  setTimeout(() => { t.style.display = 'none'; }, 2400);
+}
+
+// =========================================================================
+// RENDER ENGINE
+// =========================================================================
+function render() {
+  const headerEl = document.getElementById('headerContainer');
+  const mainEl = document.getElementById('mainContainer');
+
+  // 1. Active Working Tool Screen
+  if (state.activeTool) {
+    headerEl.innerHTML = `
+      <div class="red-header">
+        <div class="header-inner">
+          <button class="icon-btn" onclick="state.activeTool=null; render();">
+            <span class="material-icons-round">arrow_back</span>
+          </button>
+          <h1>${state.activeTool.name}</h1>
+        </div>
+      </div>
+    `;
+    mainEl.innerHTML = renderAvailableToolWorkspace(state.activeTool);
+    return;
+  }
+
+  // 2. Category Detail Screen
+  if (state.tab === 'tools' && state.selectedCategoryId) {
+    const cat = CATEGORIES.find(c => c.id === state.selectedCategoryId);
+    const top4 = cat.tools.slice(0, 4);
+    const next4 = cat.tools.slice(4, 8);
+    const extra = cat.tools.slice(8);
+
+    headerEl.innerHTML = `
+      <div class="red-header">
+        <div class="header-inner">
+          <button class="icon-btn" onclick="state.selectedCategoryId=null; render();">
+            <span class="material-icons-round">arrow_back</span>
+          </button>
+          <h1>${cat.title}</h1>
+        </div>
+      </div>
+    `;
+
+    mainEl.innerHTML = `
+      <div class="section-head">
+        <div class="section-head-left">
+          <span class="material-icons-round" style="color:var(--primary);">rocket_launch</span>
+          <span>${cat.title} (${cat.tools.length} Tools)</span>
+        </div>
+      </div>
+
+      <div class="grid-2x2">
+        ${top4.map(t => renderGridCard(t)).join('')}
+      </div>
+
+      <div class="section-head">
+        <div class="section-head-left">More Options</div>
+      </div>
+
+      <div class="list-stack two-col-desktop">
+        ${next4.map(t => renderRowCard(t)).join('')}
+        ${state.expandedCategory ? extra.map(t => renderRowCard(t)).join('') : ''}
+      </div>
+
+      ${extra.length > 0 ? `
+        <button class="expand-btn" onclick="state.expandedCategory=!state.expandedCategory; render();">
+          <span>${state.expandedCategory ? 'Show Less' : `And ${extra.length} more tools...`}</span>
+          <span class="material-icons-round">${state.expandedCategory ? 'expand_less' : 'expand_more'}</span>
+        </button>
+      ` : ''}
+    `;
+    return;
+  }
+
+  // 3. HOME TAB (Removed 3-line menu icon from top left)
+  if (state.tab === 'home') {
+    headerEl.innerHTML = `
+      <div class="top-header">
+        <div class="header-inner">
+          <span class="pdf-badge">PDF</span>
+          <span class="app-title">PDF Converter</span>
+          <button class="icon-btn" onclick="toggleDarkMode()" title="Dark Mode">
+            <span class="material-icons-round" style="color:var(--primary);">
+              ${state.darkMode ? 'light_mode' : 'dark_mode'}
+            </span>
+          </button>
+        </div>
+      </div>
+    `;
+
+    const quickIds = ['scan_doc', 'image_to_pdf', 'merge_pdf', 'split_pdf'];
+    const quickTools = quickIds.map(id => ALL_TOOLS.find(t => t.id === id));
+    const filtered = state.searchQuery.trim()
+      ? ALL_TOOLS.filter(t => t.name.toLowerCase().includes(state.searchQuery.trim().toLowerCase()))
+      : [];
+
+    mainEl.innerHTML = `
+      <div class="hero-banner">
+        <div class="hero-logo">PDF</div>
+        <h2>All PDF Tools</h2>
+        <p>Create, Convert, Edit & Manage PDF</p>
+      </div>
+
+      <div class="search-box">
+        <span class="material-icons-round" style="color:var(--primary);">search</span>
+        <input type="text" placeholder="Search PDF tools..." value="${state.searchQuery}" oninput="state.searchQuery=this.value; render();">
+        ${state.searchQuery ? `<button class="icon-btn" onclick="state.searchQuery=''; render();"><span class="material-icons-round" style="font-size:18px;">close</span></button>` : ''}
+      </div>
+
+      ${state.searchQuery.trim() ? `
+        <div class="section-head"><div class="section-head-left">Search Results (${filtered.length})</div></div>
+        <div class="list-stack two-col-desktop">
+          ${filtered.length ? filtered.map(t => renderRowCard(t)).join('') : '<p style="color:var(--text-sub); font-size:14px;">No matching tools found.</p>'}
+        </div>
+      ` : `
+        <div class="section-head">
+          <div class="section-head-left">
+            <span class="material-icons-round" style="color:var(--primary);">bolt</span>
+            <span>Quick Actions</span>
+          </div>
+        </div>
+        <div class="grid-2x2">
+          ${quickTools.map(t => renderGridCard(t)).join('')}
+        </div>
+
+        <div class="section-head">
+          <div class="section-head-left">
+            <span class="material-icons-round" style="color:var(--primary);">history</span>
+            <span>Recent Files</span>
+          </div>
+          <button class="view-all-btn" onclick="switchTab('files')">View All →</button>
+        </div>
+        <div class="list-stack two-col-desktop">
+          ${state.files.slice(0, 2).map(f => renderFileRow(f)).join('')}
+        </div>
+      `}
+    `;
+    return;
+  }
+
+  // 4. TOOLS TAB (All 9 Categories)
+  if (state.tab === 'tools') {
+    headerEl.innerHTML = `
+      <div class="red-header">
+        <div class="header-inner">
+          <h1>PDF Tools</h1>
+          <span style="font-size:13px; opacity:0.9;">107 Tools</span>
+        </div>
+      </div>
+    `;
+
+    const filtered = state.searchQuery.trim()
+      ? ALL_TOOLS.filter(t => t.name.toLowerCase().includes(state.searchQuery.trim().toLowerCase()))
+      : [];
+
+    mainEl.innerHTML = `
+      <div class="search-box">
+        <span class="material-icons-round" style="color:var(--primary);">search</span>
+        <input type="text" placeholder="Search tools..." value="${state.searchQuery}" oninput="state.searchQuery=this.value; render();">
+      </div>
+
+      ${state.searchQuery.trim() ? `
+        <div class="list-stack two-col-desktop">${filtered.map(t => renderRowCard(t)).join('')}</div>
+      ` : `
+        <div class="list-stack three-col-desktop">
+          ${CATEGORIES.map(cat => `
+            <div class="row-card" onclick="openCategory('${cat.id}')">
+              <div class="cat-icon-box" style="background-color:${cat.color};">
+                <span class="material-icons-round">${cat.icon}</span>
+              </div>
+              <div class="row-info">
+                <div class="row-title">${cat.title}</div>
+                <div class="row-sub">${cat.tools.length} Tools</div>
+              </div>
+              <span class="material-icons-round" style="color:var(--text-sub);">chevron_right</span>
+            </div>
+          `).join('')}
+        </div>
+      `}
+    `;
+    return;
+  }
+
+  // 5. MY FILES TAB
+  if (state.tab === 'files') {
+    headerEl.innerHTML = `
+      <div class="red-header">
+        <div class="header-inner">
+          <h1>My Files</h1>
+          <span style="font-size:13px; opacity:0.9;">${state.files.length} PDFs</span>
+        </div>
+      </div>
+    `;
+
+    mainEl.innerHTML = state.files.length === 0 ? `
+      <div style="text-align:center; padding:60px 20px; color:var(--text-sub);">
+        <span class="material-icons-round" style="font-size:52px; opacity:0.5;">folder_open</span>
+        <p style="margin-top:10px;">No recent PDF files found.</p>
+      </div>
+    ` : `
+      <div class="section-head"><div class="section-head-left">Recently Created & Recent Files</div></div>
+      <div class="list-stack two-col-desktop">
+        ${state.files.map(f => renderFileRow(f, true)).join('')}
+      </div>
+      <button class="expand-btn" onclick="clearHistory()">
+        <span class="material-icons-round">delete_sweep</span>
+        <span>Clear History</span>
+      </button>
+    `;
+    return;
+  }
+
+  // 6. SETTINGS TAB
+  if (state.tab === 'settings') {
+    headerEl.innerHTML = `
+      <div class="red-header">
+        <div class="header-inner">
+          <span class="material-icons-round">settings</span>
+          <h1>Settings</h1>
+        </div>
+      </div>
+    `;
+
+    mainEl.innerHTML = `
+      <div class="list-stack two-col-desktop">
+        <div class="row-card" style="cursor:default;">
+          <span class="material-icons-round" style="color:var(--primary);">dark_mode</span>
+          <div class="row-info"><div class="row-title">Dark Mode</div></div>
+          <label class="switch">
+            <input type="checkbox" ${state.darkMode ? 'checked' : ''} onchange="toggleDarkMode()">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="row-card" onclick="cycleLanguage()">
+          <span class="material-icons-round" style="color:var(--primary);">language</span>
+          <div class="row-info"><div class="row-title">Language</div></div>
+          <span style="font-size:13px; color:var(--text-sub);">${state.language}</span>
+          <span class="material-icons-round" style="color:var(--text-sub);">chevron_right</span>
+        </div>
+
+        <div class="row-card" onclick="showToast('App link copied to share!')">
+          <span class="material-icons-round" style="color:var(--primary);">share</span>
+          <div class="row-info"><div class="row-title">Share App</div></div>
+          <span class="material-icons-round" style="color:var(--text-sub);">chevron_right</span>
+        </div>
+
+        <div class="row-card" onclick="showToast('Thank you for rating PDF Converter!')">
+          <span class="material-icons-round" style="color:var(--primary);">star</span>
+          <div class="row-info"><div class="row-title">Rate Us</div></div>
+          <span class="material-icons-round" style="color:var(--text-sub);">chevron_right</span>
+        </div>
+
+        <div class="row-card" onclick="showToast('Privacy Policy: 100% offline local processing.')">
+          <span class="material-icons-round" style="color:var(--primary);">privacy_tip</span>
+          <div class="row-info"><div class="row-title">Privacy Policy</div></div>
+          <span class="material-icons-round" style="color:var(--text-sub);">chevron_right</span>
+        </div>
+
+        <div class="row-card" onclick="showToast('PDF Converter - All-in-One PDF Suite')">
+          <span class="material-icons-round" style="color:var(--primary);">info</span>
+          <div class="row-info"><div class="row-title">About Us</div></div>
+          <span class="material-icons-round" style="color:var(--text-sub);">chevron_right</span>
+        </div>
+
+        <div class="row-card" onclick="showToast('Support: support@pdfconverter.app')">
+          <span class="material-icons-round" style="color:var(--primary);">email</span>
+          <div class="row-info"><div class="row-title">Contact Us</div></div>
+          <span class="material-icons-round" style="color:var(--text-sub);">chevron_right</span>
+        </div>
+      </div>
+
+      <div style="display:flex; align-items:center; justify-content:center; gap:12px; margin-top:26px;">
+        <span class="pdf-badge" style="font-size:15px; padding:8px 12px;">PDF</span>
+        <div>
+          <div style="font-weight:700; font-size:15px;">PDF Converter</div>
+          <div style="font-size:12px; color:var(--text-sub);">Version 1.0.0</div>
+        </div>
+      </div>
+    `;
+  }
+}
+
+// =========================================================================
+// CARD TEMPLATES
+// =========================================================================
+function renderGridCard(tool) {
+  return `
+    <div class="grid-card" onclick="handleToolClick('${tool.id}')">
+      ${tool.status !== 'AVAILABLE' ? `<span class="status-pill">Soon</span>` : ''}
+      <div class="grid-icon-wrap" style="background-color:${tool.color}1F;">
+        <span class="material-icons-round" style="color:${tool.color}; font-size:26px;">${tool.icon}</span>
+      </div>
+      <div class="grid-card-title">${tool.name}</div>
+    </div>
+  `;
+}
+
+function renderRowCard(tool) {
+  return `
+    <div class="row-card" onclick="handleToolClick('${tool.id}')">
+      <div class="tool-icon-small" style="background-color:${tool.color};">
+        <span class="material-icons-round" style="font-size:20px;">${tool.icon}</span>
+      </div>
+      <div class="row-info">
+        <div class="row-title">${tool.name}</div>
+      </div>
+      ${tool.status === 'AVAILABLE'
+        ? `<span class="badge-avail">Available</span>`
+        : `<span class="badge-soon">Coming Soon</span>`}
+      <span class="material-icons-round" style="color:var(--text-sub);">chevron_right</span>
+    </div>
+  `;
+}
+
+function renderFileRow(file, showControls = false) {
+  return `
+    <div class="row-card" style="cursor:default;">
+      <div class="cat-icon-box" style="background-color:var(--primary); font-weight:800; font-size:12px;">PDF</div>
+      <div class="row-info" onclick="previewFile('${file.id}')" style="cursor:pointer;">
+        <div class="row-title">${file.name}</div>
+        <div class="row-sub">${file.size} • ${file.date}</div>
+      </div>
+      ${showControls ? `
+        <div class="file-actions">
+          <button class="mini-action-btn" title="Preview" onclick="previewFile('${file.id}')">
+            <span class="material-icons-round" style="font-size:17px;">visibility</span>
+          </button>
+          <button class="mini-action-btn" title="Share" onclick="shareFile('${file.id}')">
+            <span class="material-icons-round" style="font-size:17px;">share</span>
+          </button>
+          <button class="mini-action-btn" title="Rename" onclick="openRenameModal('${file.id}')">
+            <span class="material-icons-round" style="font-size:17px;">edit</span>
+          </button>
+          <button class="mini-action-btn danger" title="Delete" onclick="deleteFile('${file.id}')">
+            <span class="material-icons-round" style="font-size:17px;">delete</span>
+          </button>
+        </div>
+      ` : `<span class="material-icons-round" style="color:var(--text-sub);">more_vert</span>`}
+    </div>
+  `;
+}
+
+// =========================================================================
+// REAL WORKING PDF ENGINE (CLIENT-SIDE JS)
+// =========================================================================
+function renderAvailableToolWorkspace(tool) {
+  if (tool.id === 'text_to_pdf') {
+    return `
+      <div class="workspace-card">
+        <h3 style="margin-bottom:6px;">Create PDF from Text</h3>
+        <p style="font-size:13px; color:var(--text-sub);">Type or paste your text below to generate an instant PDF file.</p>
+        <textarea id="textPdfInput" class="tool-textarea" placeholder="Write your content here..."></textarea>
+        <button class="primary-btn" onclick="generateTextPdf()">
+          <span class="material-icons-round">picture_as_pdf</span>
+          <span>Convert & Download PDF</span>
+        </button>
+      </div>
+    `;
+  }
+
+  if (tool.id === 'blank_pdf') {
+    return `
+      <div class="workspace-card" style="text-align:center;">
+        <span class="material-icons-round" style="font-size:56px; color:var(--primary);">note_add</span>
+        <h3 style="margin:10px 0 6px;">Create Blank A4 PDF</h3>
+        <p style="font-size:13px; color:var(--text-sub); margin-bottom:18px;">Generate a clean blank PDF document immediately.</p>
+        <button class="primary-btn" onclick="generateBlankPdf()">
+          <span class="material-icons-round">download</span>
+          <span>Create Blank PDF</span>
+        </button>
+      </div>
+    `;
+  }
+
+  if (['image_to_pdf', 'scan_doc', 'jpg_to_pdf', 'png_to_pdf', 'multi_img_pdf'].includes(tool.id)) {
+    return `
+      <div class="workspace-card">
+        <h3 style="margin-bottom:6px;">${tool.name}</h3>
+        <p style="font-size:13px; color:var(--text-sub);">Select one or multiple images from your device to combine into a single PDF.</p>
+        <label class="file-drop-zone" style="display:block;">
+          <span class="material-icons-round" style="font-size:40px; color:var(--primary);">add_photo_alternate</span>
+          <div style="font-weight:600; margin-top:6px;">Tap or Click to Select Images</div>
+          <div style="font-size:12px; color:var(--text-sub);">Supports JPG, PNG, WEBP</div>
+          <input type="file" id="imgFilesInput" accept="image/*" multiple style="display:none;" onchange="document.getElementById('imgCountLabel').textContent = this.files.length + ' image(s) selected'">
+        </label>
+        <div id="imgCountLabel" style="font-size:13px; font-weight:600; color:var(--primary); margin-bottom:14px; text-align:center;"></div>
+        <button class="primary-btn" onclick="convertImagesToPdf()">
+          <span class="material-icons-round">picture_as_pdf</span>
+          <span>Convert to PDF</span>
+        </button>
+      </div>
+    `;
+  }
+
+  if (tool.id === 'merge_pdf') {
+    return `
+      <div class="workspace-card">
+        <h3 style="margin-bottom:6px;">Merge Multiple PDFs</h3>
+        <p style="font-size:13px; color:var(--text-sub);">Select 2 or more PDF files to combine them into one document.</p>
+        <label class="file-drop-zone" style="display:block;">
+          <span class="material-icons-round" style="font-size:40px; color:var(--primary);">call_merge</span>
+          <div style="font-weight:600; margin-top:6px;">Tap or Click to Select PDF Files</div>
+          <input type="file" id="mergeFilesInput" accept="application/pdf" multiple style="display:none;" onchange="document.getElementById('mergeCountLabel').textContent = this.files.length + ' PDF(s) selected'">
+        </label>
+        <div id="mergeCountLabel" style="font-size:13px; font-weight:600; color:var(--primary); margin-bottom:14px; text-align:center;"></div>
+        <button class="primary-btn" onclick="mergeSelectedPdfs()">
+          <span class="material-icons-round">merge_type</span>
+          <span>Merge & Download PDF</span>
+        </button>
+      </div>
+    `;
+  }
+
+  if (tool.id === 'split_pdf') {
+    return `
+      <div class="workspace-card">
+        <h3 style="margin-bottom:6px;">Split PDF Pages</h3>
+        <p style="font-size:13px; color:var(--text-sub);">Select a PDF file and extract its first page or split pages.</p>
+        <label class="file-drop-zone" style="display:block;">
+          <span class="material-icons-round" style="font-size:40px; color:var(--primary);">call_split</span>
+          <div style="font-weight:600; margin-top:6px;">Tap or Click to Select a PDF File</div>
+          <input type="file" id="splitFileInput" accept="application/pdf" style="display:none;" onchange="document.getElementById('splitFileLabel').textContent = this.files[0]?.name || ''">
+        </label>
+        <div id="splitFileLabel" style="font-size:13px; font-weight:600; color:var(--primary); margin-bottom:14px; text-align:center;"></div>
+        <button class="primary-btn" onclick="splitSelectedPdf()">
+          <span class="material-icons-round">content_cut</span>
+          <span>Extract Page 1 as PDF</span>
+        </button>
+      </div>
+    `;
+  }
+}
+
+function saveGeneratedPdf(blob, fileName) {
+  const url = URL.createObjectURL(blob);
+  const sizeKb = Math.max(1, Math.round(blob.size / 1024));
+  const sizeLabel = sizeKb > 1024 ? (sizeKb / 1024).toFixed(1) + ' MB' : sizeKb + ' KB';
+
+  state.files.unshift({
+    id: 'f_' + Date.now(),
+    name: fileName,
+    size: sizeLabel,
+    date: 'Just now',
+    url: url
+  });
+
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  a.click();
+
+  showToast(`${fileName} created & saved to My Files!`);
+}
+
+function generateTextPdf() {
+  const text = document.getElementById('textPdfInput').value.trim();
+  if (!text) return showToast('Please enter some text first!');
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  const lines = doc.splitTextToSize(text, 180);
+  doc.text(lines, 15, 20);
+  const blob = doc.output('blob');
+  saveGeneratedPdf(blob, `Text_Document_${Date.now().toString().slice(-4)}.pdf`);
+}
+
+function generateBlankPdf() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  const blob = doc.output('blob');
+  saveGeneratedPdf(blob, `Blank_Document_${Date.now().toString().slice(-4)}.pdf`);
+}
+
+async function convertImagesToPdf() {
+  const input = document.getElementById('imgFilesInput');
+  if (!input.files || input.files.length === 0) return showToast('Please select at least 1 image!');
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+
+  for (let i = 0; i < input.files.length; i++) {
+    const file = input.files[i];
+    const dataUrl = await new Promise(res => {
+      const reader = new FileReader();
+      reader.onload = () => res(reader.result);
+      reader.readAsDataURL(file);
+    });
+    if (i > 0) doc.addPage();
+    doc.addImage(dataUrl, 'JPEG', 15, 15, 180, 250);
+  }
+  const blob = doc.output('blob');
+  saveGeneratedPdf(blob, `Images_Converted_${Date.now().toString().slice(-4)}.pdf`);
+}
+
+async function mergeSelectedPdfs() {
+  const input = document.getElementById('mergeFilesInput');
+  if (!input.files || input.files.length < 2) return showToast('Select at least 2 PDF files to merge!');
+  const { PDFDocument } = window.PDFLib;
+  const mergedPdf = await PDFDocument.create();
+
+  for (const file of input.files) {
+    const bytes = await file.arrayBuffer();
+    const pdf = await PDFDocument.load(bytes);
+    const copiedPages = await mergedPdf.copyPages(pdf, pdf.getPageIndices());
+    copiedPages.forEach(page => mergedPdf.addPage(page));
+  }
+  const mergedBytes = await mergedPdf.save();
+  const blob = new Blob([mergedBytes], { type: 'application/pdf' });
+  saveGeneratedPdf(blob, `Merged_PDF_${Date.now().toString().slice(-4)}.pdf`);
+}
+
+async function splitSelectedPdf() {
+  const input = document.getElementById('splitFileInput');
+  if (!input.files || !input.files[0]) return showToast('Please select a PDF file first!');
+  const { PDFDocument } = window.PDFLib;
+  const bytes = await input.files[0].arrayBuffer();
+  const srcPdf = await PDFDocument.load(bytes);
+  const newPdf = await PDFDocument.create();
+  const [firstPage] = await newPdf.copyPages(srcPdf, [0]);
+  newPdf.addPage(firstPage);
+  const outBytes = await newPdf.save();
+  const blob = new Blob([outBytes], { type: 'application/pdf' });
+  saveGeneratedPdf(blob, `Split_Page1_${Date.now().toString().slice(-4)}.pdf`);
+}
+
+// =========================================================================
+// MY FILES & SETTINGS ACTIONS
+// =========================================================================
+function previewFile(id) {
+  const f = state.files.find(x => x.id === id);
+  if (!f) return;
+  if (f.url) {
+    window.open(f.url, '_blank');
+  } else {
+    showToast(`Previewing ${f.name} (${f.size})`);
+  }
+}
+
+function shareFile(id) {
+  const f = state.files.find(x => x.id === id);
+  if (f) showToast(`Ready to share: ${f.name}`);
+}
+
+function openRenameModal(id) {
+  const f = state.files.find(x => x.id === id);
+  if (!f) return;
+  state.renamingFileId = id;
+  document.getElementById('renameInput').value = f.name.replace(/\.pdf$/i, '');
+  document.getElementById('renameModal').classList.add('show');
+}
+
+function closeRenameModal() {
+  document.getElementById('renameModal').classList.remove('show');
+  state.renamingFileId = null;
+}
+
+function confirmRename() {
+  const val = document.getElementById('renameInput').value.trim();
+  if (val && state.renamingFileId) {
+    const f = state.files.find(x => x.id === state.renamingFileId);
+    if (f) f.name = val.toLowerCase().endsWith('.pdf') ? val : val + '.pdf';
+    showToast('File renamed successfully!');
+  }
+  closeRenameModal();
+  render();
+}
+
+function deleteFile(id) {
+  state.files = state.files.filter(f => f.id !== id);
+  showToast('File deleted.');
+  render();
+}
+
+function clearHistory() {
+  state.files = [];
+  showToast('History cleared.');
+  render();
+}
+
+function cycleLanguage() {
+  const langs = ['English', 'ગુજરાતી', 'हिन्दी'];
+  const next = langs[(langs.indexOf(state.language) + 1) % langs.length];
+  state.language = next;
+  showToast(`Language changed to ${next}`);
+  render();
+}
+
+// Initialize App
+render();
+</script>
+</body>
+</html>
